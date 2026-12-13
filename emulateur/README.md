@@ -18,6 +18,10 @@ Le dessin est un portage en TypeScript du sketch Arduino V30, avec les mêmes co
 
 - Sur l'écran **Courbes**, − dézoome (10 jours → 1 an) et + rezoome (clavier uniquement pour l'instant).
 - Sur l'écran **Marées**, + et − passent à la marée suivante ou précédente (clavier uniquement pour l'instant).
+- Sur l'écran **Localité**, cliquez (ou touchez) une ville pour choisir les marées affichées ; + et − passent aussi
+  d'une ville à l'autre. Le choix est mémorisé dans le navigateur.
+
+Ordre des écrans : Général → Courbes → Marées → Localité → Lune → Température.
 
 L'heure vient de l'appareil : il n'y a rien à régler. Sur tablette, la page demande au navigateur de garder l'écran
 allumé.
@@ -26,9 +30,12 @@ allumé.
 
 - **Température et humidité :** simulées (modèle d'une pièce de maison : saison, cycle du jour, repas, météo). Les
   courbes sur 10 jours à 1 an viennent du même modèle.
-- **Réglage de l'heure et choix de la localité :** pas de combo + et −. Ils viendront avec les futurs boutons
-  Paramètres et Aide.
-- **Marées :** seules celles de Cancale sont fournies (`donnees/CA26.TXT`, jusqu'au 31/12/2026).
+- **Réglage de l'heure :** pas de combo + et − ; l'heure vient de l'appareil. Les futurs boutons Paramètres et Aide
+  viendront plus tard.
+- **Choix de la localité :** sur l'horloge, il s'ouvre en maintenant + et − sur l'écran Marées ; ici, c'est un écran
+  de la boucle, avec la carte (fond © les contributeurs d'OpenStreetMap).
+- **Marées :** seules celles de Cancale sont fournies (`donnees/CA26.TXT`, jusqu'au 31/12/2026). Pour une autre
+  ville, l'écran Localité signale le fichier manquant et l'écran Marées affiche « MAREES: SD? », comme l'horloge.
 
 ## Installation et build
 
@@ -53,7 +60,8 @@ npm run watch        # rebuild automatique pendant le développement
 
 ### Paramètres d'URL (tests)
 
-- `?ecran=0` à `4` : écran affiché au démarrage (0 = général, 1 = courbes, 2 = marées, 3 = lune, 4 = température).
+- `?ecran=0` à `5` : écran affiché au démarrage (0 = général, 1 = courbes, 2 = marées, 3 = localité, 4 = lune,
+  5 = température).
 - `?t=2026-08-15T14:30` : démarre l'horloge à cette date et heure (au fuseau de l'appareil), puis elle avance
   normalement.
 
@@ -73,7 +81,7 @@ fusionnés : l'émulateur passe d'une année à l'autre sans coupure.
 | `src/capteur.ts` | DHT22 simulé, historique, Δ 24 h / 7 j | `07_graph_historique_and_sd.ino` |
 | `src/ecrans.ts` | Les 5 écrans | `10_…`, `07_…`, `04_…`, `05_…` |
 | `src/main.ts` | Boucle, navigation, boutons et gestes | `260227HorlogeluneV30.ino`, `06_…` |
-| `build.mjs` | Intègre `donnees/` et produit `dist/index.html` | — |
+| `build.mjs` | Intègre `donnees/` (marées, phases, carte `LOCAL.jpg`) et produit `dist/index.html` | — |
 
 ## Publication sur GitHub Pages
 

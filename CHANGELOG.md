@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 — 13/12/2026
+
+- Émulateur : écran Localité ajouté à la boucle (après Marées), avec la carte ; clic ou tap sur une ville pour changer les marées affichées, choix mémorisé.
+
 ## 0.2.0 — 13/12/2026
 
 - Émulateur : boutons à l'écran retirés ; Menu au double clic (ordinateur) ou en glissant à gauche ou à droite (téléphone, tablette).

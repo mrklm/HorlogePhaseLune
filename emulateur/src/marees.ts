@@ -7,11 +7,12 @@ export interface Maree {
   coef: number;       // 0 si absent (basses mers)
 }
 
+// Localités et position de leur point sur la carte LOCAL (TIDE_LOC_X / TIDE_LOC_Y)
 export const LOCALITES = [
-  { nom: 'Saint Cast', code: 'SC' },
-  { nom: 'Saint Malo', code: 'SM' },
-  { nom: 'Cancale', code: 'CA' },
-  { nom: 'Granville', code: 'GR' },
+  { nom: 'Saint Cast', code: 'SC', x: 57, y: 170 },
+  { nom: 'Saint Malo', code: 'SM', x: 117, y: 160 },
+  { nom: 'Cancale', code: 'CA', x: 157, y: 146 },
+  { nom: 'Granville', code: 'GR', x: 227, y: 76 },
 ];
 export const LOCALITE_DEFAUT = 2;
 

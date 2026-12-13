@@ -411,6 +411,35 @@ export function ecranMarees(g: Glcd, e: Etat): void {
 }
 
 // ===========================================================================
+// Choix de la localité (drawTideLocScreen) : carte, nom en BigFont, cercle rouge
+// ===========================================================================
+export function ecranLocalite(g: Glcd, e: Etat, carte: HTMLImageElement | null, avecDonnees: boolean[]): void {
+  g.clrScr();
+  if (carte) g.drawImage(carte, 0, 0, SCREEN_W, SCREEN_H);
+  g.setBackColor(NOIR);
+
+  // Les autres localités : petit point blanc (repère pour cliquer)
+  g.setColor(VGA_WHITE);
+  LOCALITES.forEach((l, i) => { if (i !== e.localite) g.fillCircle(l.x, l.y, 2); });
+
+  const loc = LOCALITES[e.localite];
+  g.setFont('big');
+  g.setColor(VGA_WHITE);
+  g.print(loc.nom, CENTER, 8);
+  g.setColor(VGA_RED);
+  g.drawCircle(loc.x, loc.y, 8);
+  g.drawCircle(loc.x, loc.y, 9);
+
+  g.setFont('small');
+  if (!avecDonnees[e.localite]) {
+    g.setColor(VGA_RED);
+    g.print(`Pas de fichier ${loc.code}${String(champs(e.local).annee % 100).padStart(2, '0')}.TXT`, CENTER, 28);
+  }
+  g.setColor([200, 200, 200]);
+  g.print('Choisissez une ville', CENTER, 226);
+}
+
+// ===========================================================================
 // 4. Lune zoom : image 200 × 200 centrée, y = 20
 // ===========================================================================
 export function ecranLune(g: Glcd, e: Etat): void {

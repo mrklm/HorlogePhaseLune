@@ -15,7 +15,8 @@ const GEN = join(ici, 'src', 'generated');
 const DIST = join(ici, 'dist');
 const args = process.argv.slice(2);
 
-// --- 1. Module généré : marées (DONNEES/XXAA.TXT) et images des phases (DONNEES/phases/P1..P8.jpg)
+// --- 1. Module généré : marées (DONNEES/XXAA.TXT), images des phases (DONNEES/phases/P1..P8.jpg)
+//        et carte des localités (DONNEES/LOCAL.jpg)
 function genererDonnees() {
   const marees = {};
   for (const f of readdirSync(DONNEES).sort()) {
@@ -29,11 +30,13 @@ function genererDonnees() {
     const b64 = readFileSync(join(DONNEES, 'phases', `P${i}.jpg`)).toString('base64');
     lunes.push(`data:image/jpeg;base64,${b64}`);
   }
+  const carte = `data:image/jpeg;base64,${readFileSync(join(DONNEES, 'LOCAL.jpg')).toString('base64')}`;
   mkdirSync(GEN, { recursive: true });
   writeFileSync(join(GEN, 'donnees.ts'),
     '// Fichier généré par build.mjs : ne pas modifier.\n' +
     `export const MAREES: Record<string, string[]> = ${JSON.stringify(marees)};\n` +
-    `export const LUNES: string[] = ${JSON.stringify(lunes)};\n`);
+    `export const LUNES: string[] = ${JSON.stringify(lunes)};\n` +
+    `export const CARTE: string = ${JSON.stringify(carte)};\n`);
   console.log(`Données : marées ${Object.entries(marees).map(([k, v]) => `${k}×${v.length}`).join(', ') || 'aucune'}, 8 phases`);
 }
 
