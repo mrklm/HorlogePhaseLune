@@ -12,12 +12,12 @@ Le dessin est un portage en TypeScript du sketch Arduino V30, avec les mêmes co
 
 | Action | Ordinateur | Téléphone / tablette |
 | --- | --- | --- |
-| Menu (écran suivant) | bouton ☰ en haut au centre, ou Entrée / M / Espace | double tap |
-| + | bouton ▶ en haut à droite, ou flèche droite / + | glisser vers la gauche |
-| − | bouton ◀ en haut à gauche, ou flèche gauche / − | glisser vers la droite |
+| Menu (écran suivant) | double clic, ou Entrée / M / Espace | glisser vers la gauche ou la droite |
+| + | flèche droite ou + | — |
+| − | flèche gauche ou − | — |
 
-- Sur l'écran **Courbes**, − dézoome (10 jours → 1 an) et + rezoome.
-- Sur l'écran **Marées**, + et − passent à la marée suivante ou précédente.
+- Sur l'écran **Courbes**, − dézoome (10 jours → 1 an) et + rezoome (clavier uniquement pour l'instant).
+- Sur l'écran **Marées**, + et − passent à la marée suivante ou précédente (clavier uniquement pour l'instant).
 
 L'heure vient de l'appareil : il n'y a rien à régler. Sur tablette, la page demande au navigateur de garder l'écran
 allumé.

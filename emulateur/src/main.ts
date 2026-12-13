@@ -132,10 +132,8 @@ function appui(b: Bouton): void {
   dessiner();
 }
 
-// Ordinateur : boutons semi-transparents en haut de l'écran, et clavier
-document.querySelectorAll<HTMLButtonElement>('[data-bouton]').forEach((el) => {
-  el.addEventListener('click', (ev) => { ev.stopPropagation(); appui(el.dataset.bouton as Bouton); });
-});
+// Ordinateur : double clic = Menu ; clavier : Entrée / M / Espace = Menu, flèches = + et −
+addEventListener('dblclick', (ev) => { ev.preventDefault(); appui('menu'); });
 
 addEventListener('keydown', (ev) => {
   if (ev.repeat) return;
@@ -147,39 +145,22 @@ addEventListener('keydown', (ev) => {
   ev.preventDefault();
 });
 
-// Téléphone et tablette : glisser à gauche = +, glisser à droite = −, double tap = Menu
+// Téléphone et tablette : glisser à gauche ou à droite = Menu
 const SEUIL_GLISSER = 40;    // px
-const DOUBLE_TAP_MS = 350;
-let debutTouche: { x: number; y: number; t: number } | null = null;
-let dernierTap = { x: 0, y: 0, t: 0 };
+let debutTouche: { x: number; y: number } | null = null;
 
 addEventListener('touchstart', (ev) => {
   if (ev.touches.length !== 1) { debutTouche = null; return; }
-  const p = ev.touches[0];
-  debutTouche = { x: p.clientX, y: p.clientY, t: performance.now() };
+  debutTouche = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
 }, { passive: true });
 
 addEventListener('touchend', (ev) => {
   if (!debutTouche || ev.changedTouches.length !== 1) return;
   const p = ev.changedTouches[0];
   const dx = p.clientX - debutTouche.x, dy = p.clientY - debutTouche.y;
-  const t = performance.now();
   debutTouche = null;
   ev.preventDefault();   // évite le zoom au double tap et le clic simulé
-
-  if (Math.abs(dx) >= SEUIL_GLISSER && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-    appui(dx < 0 ? 'plus' : 'moins');
-    dernierTap.t = 0;
-    return;
-  }
-  if (Math.hypot(dx, dy) < 15) {
-    if (t - dernierTap.t < DOUBLE_TAP_MS && Math.hypot(p.clientX - dernierTap.x, p.clientY - dernierTap.y) < 40) {
-      appui('menu');
-      dernierTap.t = 0;
-    } else {
-      dernierTap = { x: p.clientX, y: p.clientY, t };
-    }
-  }
+  if (Math.abs(dx) >= SEUIL_GLISSER && Math.abs(dx) > 1.5 * Math.abs(dy)) appui('menu');
 }, { passive: false });
 
 // Garder l'écran allumé (tablette posée) quand le navigateur le permet

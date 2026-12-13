@@ -3,9 +3,7 @@
 Une horloge de table à base d'Arduino Mega et d'écran TFT 3,2", dans un boîtier en bois. Elle affiche l'heure, la
 date, la phase de la lune, la température, l'humidité et les marées.
 
-![L'horloge](tuto/images/15-v30-ecran-general.jpg)
-
-<!-- Photos du boîtier à venir -->
+<!-- Photo de l'horloge à venir -->
 
 ## Le projet
 

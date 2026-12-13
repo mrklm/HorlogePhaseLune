@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 — 13/12/2026
+
+- Émulateur : boutons à l'écran retirés ; Menu au double clic (ordinateur) ou en glissant à gauche ou à droite (téléphone, tablette).
+- README : photo retirée en attendant la nouvelle.
+
 ## 0.1.0 — 13/12/2026
 
 - Émulateur web des 5 écrans (général, courbes, marées, lune, température), porté du sketch V30.
