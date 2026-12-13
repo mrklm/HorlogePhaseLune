@@ -28,7 +28,8 @@ En haut à droite de l'écran :
 - **Roue crantée (Paramètres) :** réglage **Temp/hum**, la source de la température et de l'humidité :
   - *Pas de données* : rien n'est affiché (« --.- », « -- », courbes vides) ;
   - *Données fictives* (par défaut) : valeurs simulées ;
-  - *ESP32* : mesures d'un capteur relié en Wi-Fi (à venir ; en attendant, pas de données).
+  - *ESP32* : mesures du capteur de l'horloge, quand la page est servie par son ESP32 (`http://horloge.local`,
+    voir le [tutoriel](../tuto/08-esp32.md)). Ce choix est automatique quand la page vient de l'ESP32.
 - **? (Aide) :** résumé des commandes.
 
 Les réglages sont mémorisés dans le navigateur.
@@ -55,6 +56,8 @@ cd emulateur
 npm install
 npm run build        # produit dist/index.html
 ```
+
+Le build produit aussi `esp32/HorlogeLuneWifi/page.h` (la page compressée pour l'ESP32).
 
 `dist/index.html` est autonome : les marées et les images y sont intégrées. Il s'ouvre directement dans un
 navigateur (double-clic, en `file://`), sans serveur.
@@ -91,6 +94,7 @@ fusionnés : l'émulateur passe d'une année à l'autre sans coupure.
 | `src/ecrans.ts` | Les 5 écrans | `10_…`, `07_…`, `04_…`, `05_…` |
 | `src/main.ts` | Boucle, navigation, boutons et gestes | `260227HorlogeluneV30.ino`, `06_…` |
 | `src/interface.ts` | Icônes Paramètres et Aide, réglage Temp/hum | — |
+| `src/esp32.ts` | Lecture de `mesures.json` et `historique.json` servis par l'ESP32 | — |
 | `build.mjs` | Intègre `donnees/` (marées, phases, carte `LOCAL.jpg`) et produit `dist/index.html` | — |
 
 ## Publication sur GitHub Pages

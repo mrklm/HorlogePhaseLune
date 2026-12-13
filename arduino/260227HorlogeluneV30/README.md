@@ -39,6 +39,7 @@ Le sketch de l'horloge pour Arduino Mega 2560. Pour le montage pas à pas, consu
 | Horloge RTC DS1307 | I2C (SDA 20, SCL 21) |
 | Capteur DHT22 | broche 12 |
 | 3 boutons poussoirs (Menu, +, −) vers la masse | A7, A8, A9 (pull-up interne) |
+| ESP32 (option, passerelle Wi-Fi) | TX1 (broche 18), 9600 bauds, ligne `T=21.3;H=54` |
 
 Bibliothèques : UTFT, URTouch, SD, RTClib, DHT sensor library (Adafruit).
 

@@ -6,7 +6,7 @@ import {
 } from './glcd';
 import { PHASES, JOUR_MS, champs } from './temps';
 import { Maree, LOCALITES, evenementDecale, evenementsAutour, hauteurInterpolee } from './marees';
-import { historique10Jours, paquets, delta24h7j } from './capteur';
+import { historique10Jours, paquets, delta24h7j, FnMoyenne } from './capteur';
 
 export interface Etat {
   utc: number;
@@ -14,6 +14,8 @@ export interface Etat {
   phase: number;
   temp: number | null;   // null : pas de données (capteur absent)
   hum: number | null;
+  historique: FnMoyenne | null;   // source des moyennes (courbes) ; null : pas de données
+  versionHistorique: string;      // change quand l'historique change (cache des courbes)
   marees: Maree[];
   prev: Maree | null;
   next: Maree | null;
@@ -124,8 +126,9 @@ export function ecranGeneral(g: Glcd, e: Etat): void {
   g.print(nom, Math.trunc((SCREEN_W - 8 * nom.length) / 2), IMG_Y + IMG_H + 25);
 
   // Mini-courbes sur 10 jours
-  if (e.temp !== null && e.hum !== null) {
-    const hist = historique10Jours(e.local);
+  const repli = e.temp !== null && e.hum !== null ? { t: e.temp, h: e.hum } : null;
+  const hist = e.historique ? historique10Jours(e.local, e.historique, repli) : null;
+  if (hist && e.temp !== null && e.hum !== null) {
     miniCourbe(g, GRAPH_TEMP_X, GRAPH_TEMP_Y, hist.t, 1, couleurTemp(e.temp));
     miniCourbe(g, GRAPH_HUM_X, GRAPH_HUM_Y, hist.h, 2, couleurHum(e.hum));
   } else {
@@ -194,7 +197,13 @@ export function ecranCourbes(g: Glcd, e: Etat): void {
   g.setFont('small');
   const zoom = e.zoomCourbes, span = ZOOM_SPAN[zoom];
 
-  if (e.temp === null) {
+  const repli = e.temp !== null && e.hum !== null ? { t: e.temp, h: e.hum } : null;
+  const cle = `${e.versionHistorique}:${zoom}:${Math.floor(e.local / 900_000)}`;
+  if (e.historique && (!cacheCourbes || cacheCourbes.cle !== cle)) {
+    const s = zoom > 0 ? paquets(e.local, span, e.historique, repli) : historique10Jours(e.local, e.historique, repli);
+    cacheCourbes = s ? { cle, t: s.t, h: s.h } : null;
+  }
+  if (!e.historique || !cacheCourbes || cacheCourbes.cle !== cle) {
     titre3(g, 'Temperature', ORANGE, ZOOM_TXT[zoom], VGA_WHITE, 'Humidite', VGA_LIME);
     g.setColor(VGA_SILVER);
     g.drawRect(GX, GY, GX + GW, GY + GH);
@@ -204,12 +213,6 @@ export function ecranCourbes(g: Glcd, e: Etat): void {
   }
 
   // Séries (cache par tranche de 15 min, comme graphCacheSlot)
-  const cle = `${zoom}:${Math.floor(e.local / 900_000)}`;
-  if (!cacheCourbes || cacheCourbes.cle !== cle) {
-    const base = historique10Jours(e.local);
-    const s = zoom > 0 ? paquets(e.local, span, base) : base;
-    cacheCourbes = { cle, t: s.t, h: s.h };
-  }
   const sT = cacheCourbes.t, sH = cacheCourbes.h;
   const sTS = lisser(sT), sHS = lisser(sH);
 
@@ -300,7 +303,7 @@ export function ecranCourbes(g: Glcd, e: Etat): void {
   }
 
   // Δ 24 h / 7 j
-  const d = delta24h7j(e.local);
+  const d = delta24h7j(e.local, e.historique);
   if (d !== null) {
     g.setColor(Math.abs(d) <= 0.5 ? VGA_GREEN : d > 0 ? ORANGE : VGA_BLUE);
     const gauche = `D:${d >= 0 ? '+' : '-'}${Math.abs(d).toFixed(1)}`;

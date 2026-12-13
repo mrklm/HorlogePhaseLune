@@ -2,7 +2,7 @@
 
 import { isHeureEte, versLocal, phaseDepuisUtc, HEURE_MS } from '../src/temps';
 import { parseFichiers, precedenteSuivante, evenementDecale, hauteurInterpolee, parseTideLine } from '../src/marees';
-import { lireCapteur, historique10Jours, delta24h7j } from '../src/capteur';
+import { lireCapteur, historique10Jours, delta24h7j, paquets, moyenneFictive, FnMoyenne } from '../src/capteur';
 import { MAREES } from '../src/generated/donnees';
 
 let echecs = 0, total = 0;
@@ -54,7 +54,15 @@ for (let k = 0; k < 400; k++) {
   if (!(m.temp > 10 && m.temp < 32 && m.hum >= 20 && m.hum <= 95)) { ok(false, `capteur plausible (${m.temp} °C, ${m.hum} %)`); break; }
 }
 ok(lireCapteur(t0).temp === lireCapteur(t0).temp, 'capteur déterministe');
-ok(historique10Jours(t0).t.length === 10 && delta24h7j(t0) !== null, 'historique et delta');
+ok(historique10Jours(t0, moyenneFictive)!.t.length === 10 && delta24h7j(t0, moyenneFictive) !== null, 'historique et delta');
+{
+  // Historique troué : les jours sans mesure prennent la valeur du plus proche
+  const troue: FnMoyenne = (a) => (a >= t0 - 3 * 86_400_000 ? { t: 20, h: 50 } : null);
+  const h = historique10Jours(t0, troue)!;
+  ok(h.t.every((v) => v === 20), 'jours manquants comblés');
+  ok(historique10Jours(t0, () => null) === null && historique10Jours(t0, () => null, { t: 18, h: 40 })!.t[0] === 18, 'sans historique : repli');
+  ok(paquets(t0, 37, moyenneFictive)!.t.length === 10, 'paquets sur 1 an');
+}
 
 console.log(`${total - echecs}/${total} tests réussis`);
 if (echecs) throw new Error(`${echecs} test(s) en échec`);

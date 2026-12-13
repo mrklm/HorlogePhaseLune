@@ -12,6 +12,8 @@ date, la phase de la lune, la température, l'humidité et les marées.
 - **[Émulateur](emulateur/README.md) :** l'écran de l'horloge dans le navigateur, à l'heure réelle, sur ordinateur,
   téléphone ou tablette. **[Essayer en ligne](https://mrklm.github.io/HorlogePhaseLune/)**
 - **[Sketch Arduino](arduino/260227HorlogeluneV30/) :** le programme de l'horloge (version 30).
+- **[Passerelle Wi-Fi ESP32](tuto/08-esp32.md) (option) :** l'écran de l'horloge sur une tablette de la maison, avec
+  les vraies mesures et leur historique.
 
 ## Les écrans
 
@@ -35,6 +37,7 @@ arduino/     sketch Arduino, conversion des images, contenu de la carte SD
 boitier/     fichiers 3D du boîtier (à venir)
 donnees/     marées et images des phases (utilisées par l'émulateur)
 emulateur/   émulateur web en TypeScript
+esp32/       passerelle Wi-Fi (option)
 tuto/        tutoriel de fabrication
 ```
 

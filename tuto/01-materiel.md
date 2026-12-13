@@ -12,7 +12,8 @@
 | 1 | Carte micro SD (FAT16 ou FAT32) | Elle contient les images, les marées et l'historique. |
 | 3 | Boutons poussoirs de 25 mm, montage par écrou | Menu, + et − (dans l'original : noir, rouge, noir). |
 | — | Fils Dupont, fils souples, gaine thermo | Une partie se soude sous le Mega (voir le câblage). |
-| 1 | Alimentation 5 V USB (ou bloc 7–12 V sur la prise jack) | |
+| 1 | Alimentation 5 V USB (ou bloc 7–12 V sur la prise jack) | 2 A avec l'option ESP32. |
+| 1 | *Option :* ESP32-WROOM, résistances de 1 kΩ et 2 kΩ | Écran sur tablette par le Wi-Fi ([chapitre 8](08-esp32.md)). |
 
 ## Boîtier
 

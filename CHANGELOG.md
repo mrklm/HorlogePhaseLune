@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — 13/12/2026
+
+- Passerelle Wi-Fi ESP32 : reçoit les mesures du Mega (série), garde 400 jours de moyennes horaires et sert l'écran sur http://horloge.local.
+- Sketch Mega : envoi de la température et de l'humidité sur TX1 (broche 18).
+- Émulateur : source « ESP32 » (mesures et vraies courbes), choisie automatiquement quand la page vient de l'ESP32.
+- Émulateur : Aide dans le coin haut gauche, Paramètres dans le coin haut droit.
+- Tutoriel : chapitre 8, option ESP32.
+
 ## 0.4.0 — 13/12/2026
 
 - Émulateur : icônes Paramètres (roue crantée) et Aide (?) en haut à droite.

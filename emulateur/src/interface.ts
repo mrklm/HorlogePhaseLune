@@ -8,19 +8,41 @@ const SOURCES: SourceTH[] = ['aucune', 'fictives', 'esp32'];
 const INFO_TH: Record<SourceTH, string> = {
   aucune: 'La température et l\'humidité ne sont pas affichées.',
   fictives: 'Valeurs simulées d\'une pièce de maison : saison, heure du jour, repas et météo.',
-  esp32: 'Mesures d\'un capteur relié à un ESP32 en Wi-Fi. La connexion n\'est pas encore disponible : '
-    + 'en attendant, aucune donnée n\'est affichée.',
+  esp32: 'Mesures du capteur de l\'horloge, transmises en Wi-Fi par son ESP32. Ouvrez la page depuis l\'horloge '
+    + '(http://horloge.local) pour les recevoir.',
 };
 
-function lireSource(): SourceTH {
+function lireSource(): SourceTH | null {
   try {
     const v = localStorage.getItem(CLE_TH) as SourceTH | null;
     if (v && SOURCES.includes(v)) return v;
   } catch { /* stockage indisponible */ }
-  return 'fictives';
+  return null;
 }
 
-export const reglages = { th: lireSource() };
+const memorisee = lireSource();
+export const reglages = { th: memorisee ?? 'fictives' as SourceTH };
+
+// Source par défaut quand l'utilisateur n'a rien choisi (ESP32 si la page vient de l'horloge)
+export function sourceParDefaut(s: SourceTH): void {
+  if (memorisee || reglages.th === s) return;
+  reglages.th = s;
+  const choix = document.getElementById('choix-th') as HTMLSelectElement | null;
+  if (choix) choix.value = s;
+  afficherInfo();
+}
+
+let etatEsp = '';
+function afficherInfo(): void {
+  const info = document.getElementById('info-th');
+  if (info) info.textContent = INFO_TH[reglages.th] + (reglages.th === 'esp32' && etatEsp ? ` ${etatEsp}` : '');
+}
+
+// Ligne d'état de l'ESP32 affichée dans les paramètres
+export function etatEsp32(texte: string): void {
+  etatEsp = texte;
+  afficherInfo();
+}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -51,12 +73,11 @@ export function initInterface(surChangement: () => void): void {
 
   // Temp/hum
   const choix = $<HTMLSelectElement>('choix-th');
-  const info = $('info-th');
   choix.value = reglages.th;
-  info.textContent = INFO_TH[reglages.th];
+  afficherInfo();
   choix.addEventListener('change', () => {
     reglages.th = choix.value as SourceTH;
-    info.textContent = INFO_TH[reglages.th];
+    afficherInfo();
     try { localStorage.setItem(CLE_TH, reglages.th); } catch { /* sans importance */ }
     surChangement();
   });

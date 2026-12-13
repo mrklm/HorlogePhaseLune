@@ -605,6 +605,12 @@ if (okT || okH) {
   if (okT && okH) {
     dhtFailStreak = 0;
     lastDhtOkMs = nowMs;
+
+    // Envoi à l'ESP32 (passerelle Wi-Fi, optionnelle) : "T=21.3;H=54"
+    Serial1.print(F("T="));
+    Serial1.print(lastTemp, 1);
+    Serial1.print(F(";H="));
+    Serial1.println(lastHum);
     return;
   }
 

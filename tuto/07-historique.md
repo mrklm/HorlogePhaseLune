@@ -94,4 +94,4 @@ capteur DHT22, plus précis que le DHT11 du début.
 
 ![V30](images/15-v30-ecran-general.jpg)
 
-[← L'utilisation](06-utilisation.md) · [Retour au sommaire](README.md)
+[← L'utilisation](06-utilisation.md) · [Suite : option ESP32 →](08-esp32.md)

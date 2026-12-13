@@ -23,6 +23,7 @@ température et d'humidité et trois boutons. À l'intérieur se trouve un Ardui
 5. [Le boîtier](05-boitier.md)
 6. [L'utilisation : écrans et boutons](06-utilisation.md)
 7. [L'histoire du projet, version par version](07-historique.md)
+8. [Option : l'écran sur tablette par le Wi-Fi (ESP32)](08-esp32.md)
 
 ## Niveau et durée
 

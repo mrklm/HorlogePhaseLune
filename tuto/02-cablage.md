@@ -22,6 +22,7 @@ SDA / SCL, il faut **souder les fils sous le Mega**, côté composants opposé a
 | Bouton Menu | une patte / l'autre | A7 / GND |
 | Bouton + | une patte / l'autre | A8 / GND |
 | Bouton − | une patte / l'autre | A9 / GND |
+| ESP32 (option) | RX2 (GPIO16), via un pont diviseur | 18 (TX1) — voir [l'option ESP32](08-esp32.md) |
 
 ## Remarques
 

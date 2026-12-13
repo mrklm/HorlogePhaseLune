@@ -41,52 +41,56 @@ export function lireCapteur(localMs: number): { temp: number; hum: number } {
   return { temp: Math.round(m.t * 10) / 10, hum: Math.round(m.h) };
 }
 
-// Échantillons enregistrés toutes les 15 minutes, dans [debut, fin[
-function* echantillons(debut: number, fin: number) {
+// Une source d'historique : moyenne température / humidité sur [debut, fin[ (heures locales naïves)
+export type Moyenne = { t: number; h: number };
+export type FnMoyenne = (debut: number, fin: number) => Moyenne | null;
+
+// Données fictives : échantillons de 15 minutes du modèle (fichiers AAMMJJ.TXT de la carte SD)
+export const moyenneFictive: FnMoyenne = (debut, fin) => {
+  let st = 0, sh = 0, n = 0;
   for (let t = Math.ceil(debut / ECHANTILLON_MS) * ECHANTILLON_MS; t < fin; t += ECHANTILLON_MS) {
     const m = lireCapteur(t);
-    yield { t, temp: m.temp, hum: m.hum };
+    st += m.temp; sh += m.hum; n++;
   }
-}
-
-export function moyenne(debut: number, fin: number): { t: number; h: number } | null {
-  let st = 0, sh = 0, n = 0;
-  for (const e of echantillons(debut, fin)) { st += e.temp; sh += e.hum; n++; }
   return n ? { t: st / n, h: sh / n } : null;
+};
+
+// 10 moyennes, du plus ancien (index 0) au plus récent (index 9). Une période sans mesure prend la valeur
+// de la plus proche qui en a ; sans aucune mesure, la valeur de repli (comme l'EEPROM vierge du Mega).
+function dixMoyennes(bornes: [number, number][], moy: FnMoyenne, repli: Moyenne | null): { t: number[]; h: number[] } | null {
+  const m = bornes.map(([a, b]) => moy(a, b));
+  if (m.every((x) => x === null)) {
+    if (!repli) return null;
+    return { t: m.map(() => repli.t), h: m.map(() => repli.h) };
+  }
+  const plein = m.map((x, i) => {
+    if (x) return x;
+    for (let d = 1; d < 10; d++) { const v = m[i + d] ?? m[i - d]; if (v) return v; }
+    return repli!;
+  });
+  return { t: plein.map((x) => x.t), h: plein.map((x) => x.h) };
 }
 
 // tempDailyAvg / humDailyAvg : les 10 derniers jours complets (index 9 = hier)
-export function historique10Jours(localMs: number): { t: number[]; h: number[] } {
-  const t: number[] = [], h: number[] = [];
+export function historique10Jours(localMs: number, moy: FnMoyenne, repli: Moyenne | null = null) {
   const auj = minuit(localMs);
-  for (let i = 0; i < 10; i++) {
+  return dixMoyennes(Array.from({ length: 10 }, (_, i) => {
     const d = auj - (10 - i) * JOUR_MS;
-    const m = moyenne(d, d + JOUR_MS)!;
-    t.push(m.t); h.push(m.h);
-  }
-  return { t, h };
+    return [d, d + JOUR_MS] as [number, number];
+  }), moy, repli);
 }
 
 // buildBinnedMeansFromSD : 10 paquets de spanDays jours, se terminant maintenant
-export function paquets(localMs: number, spanDays: number, base: { t: number[]; h: number[] }): { t: number[]; h: number[] } {
-  const debut = localMs - spanDays * 10 * JOUR_MS;
-  const sT = new Array(10).fill(0), sH = new Array(10).fill(0), n = new Array(10).fill(0);
-  for (const e of echantillons(debut, localMs)) {
-    const joursAvant = Math.floor((localMs - e.t) / JOUR_MS);
-    const idx = 9 - Math.floor(joursAvant / spanDays);
-    if (idx >= 0 && idx < 10) { sT[idx] += e.temp; sH[idx] += e.hum; n[idx]++; }
-  }
-  return {
-    t: base.t.map((v, i) => (n[i] ? sT[i] / n[i] : v)),
-    h: base.h.map((v, i) => (n[i] ? sH[i] / n[i] : v)),
-  };
+export function paquets(localMs: number, spanDays: number, moy: FnMoyenne, repli: Moyenne | null = null) {
+  const L = spanDays * JOUR_MS;
+  return dixMoyennes(Array.from({ length: 10 }, (_, i) => [localMs - (10 - i) * L, localMs - (9 - i) * L] as [number, number]), moy, repli);
 }
 
 // tryDelta24h7jCalcIfNeeded : moyenne des dernières 24 h moins celle des 7 jours d'avant, arrêtées à 9 h
-export function delta24h7j(localMs: number): number | null {
+export function delta24h7j(localMs: number, moy: FnMoyenne): number | null {
   let fin = minuit(localMs) + 9 * 3_600_000;
   if (localMs < fin) fin -= JOUR_MS;
-  const m24 = moyenne(fin - JOUR_MS, fin);
-  const m7 = moyenne(fin - 8 * JOUR_MS, fin - JOUR_MS);
+  const m24 = moy(fin - JOUR_MS, fin);
+  const m7 = moy(fin - 8 * JOUR_MS, fin - JOUR_MS);
   return m24 && m7 ? m24.t - m7.t : null;
 }

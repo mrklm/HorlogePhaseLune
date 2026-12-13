@@ -3,10 +3,11 @@
 import { Glcd, SCREEN_W, SCREEN_H } from './glcd';
 import { maintenantUtc, versLocal, phaseDepuisUtc, fixerHeureDepart } from './temps';
 import { LOCALITES, LOCALITE_DEFAUT, parseFichiers, precedenteSuivante } from './marees';
-import { lireCapteur } from './capteur';
+import { lireCapteur, moyenneFictive } from './capteur';
+import { esp, lireMesures, lireHistorique, moyenneEsp } from './esp32';
 import { Etat, ecranGeneral, ecranCourbes, ecranMarees, ecranLocalite, ecranLune, ecranTemperature, ZOOM_SPAN } from './ecrans';
 import { MAREES, LUNES, CARTE } from './generated/donnees';
-import { reglages, initInterface, estDansInterface, panneauOuvert, fermerPanneaux } from './interface';
+import { reglages, initInterface, estDansInterface, panneauOuvert, fermerPanneaux, sourceParDefaut, etatEsp32 } from './interface';
 
 // Écrans, dans l'ordre du bouton Menu (06_navigation_screens.ino)
 // (la localité, choisie sur l'horloge par + et − maintenus, est ici un écran de la boucle)
@@ -88,9 +89,17 @@ let dernierDessin = 0;
 let derniereMinute = -1;
 let dernierT10 = NaN;
 
-// Température et humidité selon le réglage Temp/hum (l'ESP32 n'est pas encore relié : pas de données)
+// Température et humidité selon le réglage Temp/hum
 function lireTH(local: number): { temp: number | null; hum: number | null } {
-  return reglages.th === 'fictives' ? lireCapteur(local) : { temp: null, hum: null };
+  if (reglages.th === 'fictives') return lireCapteur(local);
+  if (reglages.th === 'esp32') return { temp: esp.temp, hum: esp.hum };
+  return { temp: null, hum: null };
+}
+
+function sourceHistorique() {
+  if (reglages.th === 'fictives') return { historique: moyenneFictive, versionHistorique: 'fictives' };
+  if (reglages.th === 'esp32' && esp.heures.length) return { historique: moyenneEsp, versionHistorique: `esp${esp.version}` };
+  return { historique: null, versionHistorique: 'aucune' };
 }
 
 function etat(): Etat {
@@ -101,7 +110,7 @@ function etat(): Etat {
   const { temp, hum } = lireTH(local);
   return {
     utc, local, phase: phaseDepuisUtc(utc), temp, hum, marees, prev, next, localite,
-    zoomCourbes, decalageMarees, lunes: lunes.map(imagePrete),
+    zoomCourbes, decalageMarees, lunes: lunes.map(imagePrete), ...sourceHistorique(),
   };
 }
 
@@ -221,7 +230,33 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --------------------------------------------------------------------------
-initInterface(() => dessiner());
+initInterface(() => { if (reglages.th === 'esp32') interrogerEsp(true); dessiner(); });
+
+// ESP32 : mesures toutes les 10 s, historique toutes les 15 min
+let dernierHistorique = 0;
+async function interrogerEsp(forcerHistorique = false): Promise<void> {
+  const avant = `${esp.temp}|${esp.hum}`;
+  await lireMesures();
+  etatEsp32(!esp.joignable ? '(ESP32 injoignable depuis cette page.)'
+    : esp.temp === null ? '(ESP32 joint, mais aucune mesure récente du capteur.)'
+      : `(Dernière mesure il y a ${Math.round(esp.ageS)} s.)`);
+  const maintenant = performance.now();
+  if (esp.joignable && (forcerHistorique || maintenant - dernierHistorique > 15 * 60_000)) {
+    dernierHistorique = maintenant;
+    await lireHistorique();
+    if (ecran === Ecran.Courbes || ecran === Ecran.General) dessiner();
+  }
+  if (reglages.th === 'esp32' && `${esp.temp}|${esp.hum}` !== avant && ecran !== Ecran.Temperature) dessiner();
+}
+setInterval(() => { if (reglages.th === 'esp32') interrogerEsp(); }, 10_000);
+
+// Au démarrage : si la page vient de l'horloge (mesures.json répond), l'ESP32 devient la source par défaut
+if (location.protocol.startsWith('http')) {
+  lireMesures().then((ok) => {
+    if (ok) sourceParDefaut('esp32');
+    if (reglages.th === 'esp32') interrogerEsp(true);
+  });
+}
 addEventListener('resize', dimensionner);
 dimensionner();
 garderAllume();

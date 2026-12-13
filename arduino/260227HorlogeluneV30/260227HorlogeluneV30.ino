@@ -434,6 +434,7 @@ word color565(byte r, byte g, byte b) {
 
   void setup() {
   Serial.begin(115200);
+  Serial1.begin(9600);   // vers l'ESP32 (optionnel) : TX1 = broche 18
   myGLCD.InitLCD();
   myGLCD.clrScr();
   myGLCD.setFont(SmallFont);
