@@ -23,14 +23,14 @@ Le dessin est un portage en TypeScript du sketch Arduino V30, avec les mêmes co
 
 Ordre des écrans : Général → Courbes → Marées → Localité → Lune → Température.
 
-En haut à droite de l'écran :
+Dans les coins en haut de l'écran :
 
-- **Roue crantée (Paramètres) :** réglage **Temp/hum**, la source de la température et de l'humidité :
+- **? (Aide), coin gauche :** résumé des commandes.
+- **Roue crantée (Paramètres), coin droit :** réglage **Temp/hum**, la source de la température et de l'humidité :
   - *Pas de données* : rien n'est affiché (« --.- », « -- », courbes vides) ;
   - *Données fictives* (par défaut) : valeurs simulées ;
   - *ESP32* : mesures du capteur de l'horloge, quand la page est servie par son ESP32 (`http://horloge.local`,
     voir le [tutoriel](../tuto/08-esp32.md)). Ce choix est automatique quand la page vient de l'ESP32.
-- **? (Aide) :** résumé des commandes.
 
 Les réglages sont mémorisés dans le navigateur.
 
