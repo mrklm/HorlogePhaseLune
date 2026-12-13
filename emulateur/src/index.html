@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Horloge phase de lune</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #cadre { position: relative; line-height: 0; }
+  #ecran { display: block; image-rendering: pixelated; }
+  .boutons {
+    position: absolute; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; padding: 1.5%;
+    pointer-events: none;
+  }
+  .boutons button {
+    pointer-events: auto; cursor: pointer;
+    width: 9vmin; height: 9vmin; min-width: 36px; min-height: 36px;
+    border: none; border-radius: 22%;
+    background: #555; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.3; transition: opacity 0.15s;
+  }
+  .boutons button:hover, .boutons button:focus-visible { opacity: 0.7; outline: none; }
+  .boutons svg { width: 60%; height: 60%; }
+  /* Téléphone et tablette : pas de boutons, gestes uniquement */
+  @media (hover: none), (pointer: coarse) { .boutons { display: none; } }
+</style>
+</head>
+<body>
+<div id="cadre">
+  <canvas id="ecran" width="320" height="240" aria-label="Écran de l'horloge phase de lune"></canvas>
+  <div class="boutons">
+    <button type="button" data-bouton="moins" title="Bouton − (flèche gauche)" aria-label="Bouton moins">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4 7 12l8 8"/></svg>
+    </button>
+    <button type="button" data-bouton="menu" title="Bouton Menu (Entrée)" aria-label="Bouton menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <button type="button" data-bouton="plus" title="Bouton + (flèche droite)" aria-label="Bouton plus">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 4 8 8-8 8"/></svg>
+    </button>
+  </div>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

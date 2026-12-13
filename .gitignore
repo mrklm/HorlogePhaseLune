@@ -1,0 +1,6 @@
+# Documents de travail personnels (non publiés)
+prive/
+
+node_modules/
+emulateur/dist/
+emulateur/src/generated/
