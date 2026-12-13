@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 — 13/12/2026
+
+- Émulateur : icônes Paramètres (roue crantée) et Aide (?) en haut à droite.
+- Paramètres : réglage « Temp/hum » (Pas de données, Données fictives, ESP32 à venir), mémorisé.
+- Aide : résumé des commandes.
+
 ## 0.3.0 — 13/12/2026
 
 - Émulateur : écran Localité ajouté à la boucle (après Marées), avec la carte ; clic ou tap sur une ville pour changer les marées affichées, choix mémorisé.

@@ -6,6 +6,7 @@ import { LOCALITES, LOCALITE_DEFAUT, parseFichiers, precedenteSuivante } from '.
 import { lireCapteur } from './capteur';
 import { Etat, ecranGeneral, ecranCourbes, ecranMarees, ecranLocalite, ecranLune, ecranTemperature, ZOOM_SPAN } from './ecrans';
 import { MAREES, LUNES, CARTE } from './generated/donnees';
+import { reglages, initInterface, estDansInterface, panneauOuvert, fermerPanneaux } from './interface';
 
 // Écrans, dans l'ordre du bouton Menu (06_navigation_screens.ino)
 // (la localité, choisie sur l'horloge par + et − maintenus, est ici un écran de la boucle)
@@ -87,12 +88,17 @@ let dernierDessin = 0;
 let derniereMinute = -1;
 let dernierT10 = NaN;
 
+// Température et humidité selon le réglage Temp/hum (l'ESP32 n'est pas encore relié : pas de données)
+function lireTH(local: number): { temp: number | null; hum: number | null } {
+  return reglages.th === 'fictives' ? lireCapteur(local) : { temp: null, hum: null };
+}
+
 function etat(): Etat {
   const utc = maintenantUtc();
   const local = versLocal(utc);
   const marees = mareesParLocalite[localite];
   const { prev, next } = precedenteSuivante(marees, local);
-  const { temp, hum } = lireCapteur(local);
+  const { temp, hum } = lireTH(local);
   return {
     utc, local, phase: phaseDepuisUtc(utc), temp, hum, marees, prev, next, localite,
     zoomCourbes, decalageMarees, lunes: lunes.map(imagePrete),
@@ -107,7 +113,7 @@ function dessiner(): void {
     case Ecran.Marees: ecranMarees(glcd, e); break;
     case Ecran.Localite: ecranLocalite(glcd, e, imagePrete(carte), avecDonnees); break;
     case Ecran.Lune: ecranLune(glcd, e); break;
-    case Ecran.Temperature: ecranTemperature(glcd, e); dernierT10 = Math.round(e.temp * 10); break;
+    case Ecran.Temperature: ecranTemperature(glcd, e); dernierT10 = e.temp === null ? NaN : Math.round(e.temp * 10); break;
   }
   dernierDessin = performance.now();
   derniereMinute = Math.floor(e.local / 60_000);
@@ -121,7 +127,8 @@ function tic(): void {
   if (ecran === Ecran.General && minute !== derniereMinute) redessiner = true;
   if (ecran === Ecran.Temperature && redessiner) {
     // ne redessine que si la valeur affichée (au dixième) change
-    redessiner = Math.round(lireCapteur(versLocal(maintenantUtc())).temp * 10) !== dernierT10;
+    const t = lireTH(versLocal(maintenantUtc())).temp;
+    redessiner = t !== null && Math.round(t * 10) !== dernierT10;
     if (!redessiner) dernierDessin = maintenant;
   }
   if (redessiner) dessiner();
@@ -168,10 +175,15 @@ function toucherEcran(clientX: number, clientY: number): void {
 canvas.addEventListener('click', (ev) => toucherEcran(ev.clientX, ev.clientY));
 
 // Ordinateur : double clic = Menu ; clavier : Entrée / M / Espace = Menu, flèches = + et −
-addEventListener('dblclick', (ev) => { ev.preventDefault(); appui('menu'); });
+addEventListener('dblclick', (ev) => {
+  if (estDansInterface(ev.target) || panneauOuvert()) return;
+  ev.preventDefault();
+  appui('menu');
+});
 
 addEventListener('keydown', (ev) => {
   if (ev.repeat) return;
+  if (panneauOuvert()) { if (ev.key === 'Escape') fermerPanneaux(); return; }
   const k = ev.key;
   if (k === 'Enter' || k === 'm' || k === 'M' || k === ' ') appui('menu');
   else if (k === 'ArrowRight' || k === '+') appui('plus');
@@ -185,7 +197,7 @@ const SEUIL_GLISSER = 40;    // px
 let debutTouche: { x: number; y: number } | null = null;
 
 addEventListener('touchstart', (ev) => {
-  if (ev.touches.length !== 1) { debutTouche = null; return; }
+  if (ev.touches.length !== 1 || estDansInterface(ev.target)) { debutTouche = null; return; }
   debutTouche = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
 }, { passive: true });
 
@@ -209,6 +221,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --------------------------------------------------------------------------
+initInterface(() => dessiner());
 addEventListener('resize', dimensionner);
 dimensionner();
 garderAllume();

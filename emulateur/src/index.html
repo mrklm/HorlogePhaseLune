@@ -13,11 +13,93 @@
     display: flex; align-items: center; justify-content: center;
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
+  #cadre { position: relative; line-height: 0; }
   #ecran { display: block; image-rendering: pixelated; }
+
+  /* Icônes Paramètres et Aide : en haut à droite, sous l'heure de la marée suivante */
+  .icones { position: absolute; top: 7.5%; right: 1%; display: flex; gap: 1.2%; width: 15%; }
+  .icones button {
+    flex: 1; aspect-ratio: 1; padding: 0; cursor: pointer;
+    border: none; border-radius: 22%; background: #555; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0.3; transition: opacity 0.15s;
+  }
+  .icones button:hover, .icones button:focus-visible { opacity: 0.8; outline: none; }
+  .icones svg { width: 70%; height: 70%; }
+
+  /* Panneaux */
+  .panneau {
+    position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.6);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    line-height: 1.45; font: 15px/1.45 system-ui, sans-serif; color: #eee;
+  }
+  .panneau[hidden] { display: none; }
+  .boite {
+    background: #161616; border: 1px solid #444; border-radius: 10px;
+    padding: 18px 22px; max-width: 440px; width: 100%; max-height: 90vh; overflow: auto;
+    user-select: text; -webkit-user-select: text;
+  }
+  .boite h2 { margin: 0 0 12px; font-size: 18px; }
+  .boite h3 { margin: 14px 0 4px; font-size: 15px; color: #8cf; }
+  .boite ul { margin: 4px 0; padding-left: 20px; }
+  .boite li { margin: 3px 0; }
+  .boite label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .boite select { width: 100%; font: inherit; padding: 6px; background: #222; color: #eee; border: 1px solid #555; border-radius: 6px; }
+  .boite .info { color: #aaa; font-size: 13px; margin: 8px 0 0; }
+  .boite .fermer {
+    display: block; margin: 18px 0 0 auto; font: inherit; padding: 6px 16px; cursor: pointer;
+    background: #333; color: #eee; border: 1px solid #555; border-radius: 6px;
+  }
 </style>
 </head>
 <body>
-<canvas id="ecran" width="320" height="240" aria-label="Écran de l'horloge phase de lune"></canvas>
+<div id="cadre">
+  <canvas id="ecran" width="320" height="240" aria-label="Écran de l'horloge phase de lune"></canvas>
+  <div class="icones">
+    <button type="button" id="btn-param" title="Paramètres" aria-label="Paramètres">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <button type="button" id="btn-aide" title="Aide" aria-label="Aide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.83c-.6.22-1 .8-1 1.45V14"/><path d="M12 18h.01"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="panneau" id="panneau-aide" hidden role="dialog" aria-labelledby="titre-aide">
+  <div class="boite">
+    <h2 id="titre-aide">Aide</h2>
+    <h3>Changer d'écran</h3>
+    <ul>
+      <li>Ordinateur : double clic, ou touche Entrée.</li>
+      <li>Téléphone, tablette : glissez vers la gauche ou la droite.</li>
+    </ul>
+    <p class="info">Général → Courbes → Marées → Localité → Lune → Température</p>
+    <h3>Boutons + et −</h3>
+    <ul>
+      <li>Flèches → et ← du clavier.</li>
+      <li>Courbes : zoom de 10 jours à 1 an. Marées : marée suivante ou précédente.</li>
+    </ul>
+    <h3>Localité</h3>
+    <ul><li>Cliquez ou touchez une ville sur la carte : les marées affichées suivent.</li></ul>
+    <h3>Paramètres</h3>
+    <ul><li>La roue crantée permet de choisir la source de la température et de l'humidité.</li></ul>
+    <button type="button" class="fermer">Fermer</button>
+  </div>
+</div>
+
+<div class="panneau" id="panneau-param" hidden role="dialog" aria-labelledby="titre-param">
+  <div class="boite">
+    <h2 id="titre-param">Paramètres</h2>
+    <label for="choix-th">Temp/hum</label>
+    <select id="choix-th">
+      <option value="aucune">Pas de données</option>
+      <option value="fictives">Données fictives</option>
+      <option value="esp32">ESP32</option>
+    </select>
+    <p class="info" id="info-th"></p>
+    <button type="button" class="fermer">Fermer</button>
+  </div>
+</div>
 <!--SCRIPT-->
 </body>
 </html>

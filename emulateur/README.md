@@ -23,15 +23,24 @@ Le dessin est un portage en TypeScript du sketch Arduino V30, avec les mêmes co
 
 Ordre des écrans : Général → Courbes → Marées → Localité → Lune → Température.
 
+En haut à droite de l'écran :
+
+- **Roue crantée (Paramètres) :** réglage **Temp/hum**, la source de la température et de l'humidité :
+  - *Pas de données* : rien n'est affiché (« --.- », « -- », courbes vides) ;
+  - *Données fictives* (par défaut) : valeurs simulées ;
+  - *ESP32* : mesures d'un capteur relié en Wi-Fi (à venir ; en attendant, pas de données).
+- **? (Aide) :** résumé des commandes.
+
+Les réglages sont mémorisés dans le navigateur.
+
 L'heure vient de l'appareil : il n'y a rien à régler. Sur tablette, la page demande au navigateur de garder l'écran
 allumé.
 
 ## Différences avec l'horloge
 
-- **Température et humidité :** simulées (modèle d'une pièce de maison : saison, cycle du jour, repas, météo). Les
-  courbes sur 10 jours à 1 an viennent du même modèle.
-- **Réglage de l'heure :** pas de combo + et − ; l'heure vient de l'appareil. Les futurs boutons Paramètres et Aide
-  viendront plus tard.
+- **Température et humidité :** pas de capteur. En mode *Données fictives*, elles sont simulées (modèle d'une pièce
+  de maison : saison, cycle du jour, repas, météo), et les courbes sur 10 jours à 1 an viennent du même modèle.
+- **Réglage de l'heure :** pas de combo + et − ; l'heure vient de l'appareil.
 - **Choix de la localité :** sur l'horloge, il s'ouvre en maintenant + et − sur l'écran Marées ; ici, c'est un écran
   de la boucle, avec la carte (fond © les contributeurs d'OpenStreetMap).
 - **Marées :** seules celles de Cancale sont fournies (`donnees/CA26.TXT`, jusqu'au 31/12/2026). Pour une autre
@@ -81,6 +90,7 @@ fusionnés : l'émulateur passe d'une année à l'autre sans coupure.
 | `src/capteur.ts` | DHT22 simulé, historique, Δ 24 h / 7 j | `07_graph_historique_and_sd.ino` |
 | `src/ecrans.ts` | Les 5 écrans | `10_…`, `07_…`, `04_…`, `05_…` |
 | `src/main.ts` | Boucle, navigation, boutons et gestes | `260227HorlogeluneV30.ino`, `06_…` |
+| `src/interface.ts` | Icônes Paramètres et Aide, réglage Temp/hum | — |
 | `build.mjs` | Intègre `donnees/` (marées, phases, carte `LOCAL.jpg`) et produit `dist/index.html` | — |
 
 ## Publication sur GitHub Pages

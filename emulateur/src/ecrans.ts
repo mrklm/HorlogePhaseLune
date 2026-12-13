@@ -12,8 +12,8 @@ export interface Etat {
   utc: number;
   local: number;
   phase: number;
-  temp: number;
-  hum: number;
+  temp: number | null;   // null : pas de données (capteur absent)
+  hum: number | null;
   marees: Maree[];
   prev: Maree | null;
   next: Maree | null;
@@ -106,12 +106,12 @@ export function ecranGeneral(g: Glcd, e: Etat): void {
 
   // Température (1 décimale) et humidité : updateTempHumGeneral()
   g.setFont('big');
-  const t10 = Math.round(e.temp * 10);
-  const tempStr = `${Math.trunc(t10 / 10)}.${Math.abs(t10 % 10)}`;
+  let tempStr = '--.-';
+  if (e.temp !== null) { const t10 = Math.round(e.temp * 10); tempStr = `${Math.trunc(t10 / 10)}.${Math.abs(t10 % 10)}`; }
   const xTemp = TEMP_X - 16 - 8;
   g.print(tempStr, xTemp, TEMP_Y);
   g.fillCircle(xTemp + 16 * tempStr.length + 7, TEMP_Y + 8 - 3, 3);
-  const humStr = String(e.hum);
+  const humStr = e.hum === null ? '--' : String(e.hum);
   g.print(humStr, HUM_X, HUM_Y);
   const px = HUM_X + 16 * humStr.length + 8, py = HUM_Y + 8 - 2;
   g.drawLine(px, py + 3, px + 6, py - 3);
@@ -124,9 +124,15 @@ export function ecranGeneral(g: Glcd, e: Etat): void {
   g.print(nom, Math.trunc((SCREEN_W - 8 * nom.length) / 2), IMG_Y + IMG_H + 25);
 
   // Mini-courbes sur 10 jours
-  const hist = historique10Jours(e.local);
-  miniCourbe(g, GRAPH_TEMP_X, GRAPH_TEMP_Y, hist.t, 1, couleurTemp(e.temp));
-  miniCourbe(g, GRAPH_HUM_X, GRAPH_HUM_Y, hist.h, 2, couleurHum(e.hum));
+  if (e.temp !== null && e.hum !== null) {
+    const hist = historique10Jours(e.local);
+    miniCourbe(g, GRAPH_TEMP_X, GRAPH_TEMP_Y, hist.t, 1, couleurTemp(e.temp));
+    miniCourbe(g, GRAPH_HUM_X, GRAPH_HUM_Y, hist.h, 2, couleurHum(e.hum));
+  } else {
+    g.setColor([120, 120, 120]);
+    g.drawRect(GRAPH_TEMP_X, GRAPH_TEMP_Y, GRAPH_TEMP_X + GRAPH_W, GRAPH_TEMP_Y + GRAPH_H);
+    g.drawRect(GRAPH_HUM_X, GRAPH_HUM_Y, GRAPH_HUM_X + GRAPH_W, GRAPH_HUM_Y + GRAPH_H);
+  }
 
   // Marées précédente (haut gauche) et suivante (haut droite)
   g.setColor(BLEU_MAREE);
@@ -187,6 +193,15 @@ export function ecranCourbes(g: Glcd, e: Etat): void {
   g.setBackColor(NOIR);
   g.setFont('small');
   const zoom = e.zoomCourbes, span = ZOOM_SPAN[zoom];
+
+  if (e.temp === null) {
+    titre3(g, 'Temperature', ORANGE, ZOOM_TXT[zoom], VGA_WHITE, 'Humidite', VGA_LIME);
+    g.setColor(VGA_SILVER);
+    g.drawRect(GX, GY, GX + GW, GY + GH);
+    g.setColor(VGA_WHITE);
+    g.print('Pas de donnees', CENTER, GY + GH / 2 - 6);
+    return;
+  }
 
   // Séries (cache par tranche de 15 min, comme graphCacheSlot)
   const cle = `${zoom}:${Math.floor(e.local / 900_000)}`;
@@ -479,6 +494,13 @@ function printSevenSegScaled(g: Glcd, s: string, x: number, y: number, scale: nu
 
 export function ecranTemperature(g: Glcd, e: Etat): void {
   g.clrScr();
+  if (e.temp === null) {
+    g.setFont('big'); g.setBackColor(NOIR); g.setColor(VGA_WHITE);
+    const x = Math.trunc((SCREEN_W - 16 * 4) / 2), y = Math.trunc((SCREEN_H - 16) / 2);
+    g.print('--.-', x, y);
+    g.drawCircle(x + 3 * 16 + 8, y - 2, 6); g.drawCircle(x + 3 * 16 + 8, y - 2, 5); g.drawCircle(x + 3 * 16 + 8, y - 2, 7);
+    return;
+  }
   const t10 = Math.round(e.temp * 10);
   const whole = Math.trunc(t10 / 10), frac = Math.abs(t10 % 10);
   const wholeStr = String(whole), fracStr = String(frac);
