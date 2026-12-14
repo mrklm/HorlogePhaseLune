@@ -16,20 +16,6 @@
   #cadre { position: relative; line-height: 0; }
   #ecran { display: block; image-rendering: pixelated; }
 
-  /* Icônes : Aide dans le coin haut gauche, Paramètres dans le coin haut droit */
-  .icones {
-    position: absolute; top: 0; left: 0; right: 0;
-    display: flex; justify-content: space-between; pointer-events: none;
-  }
-  .icones button {
-    pointer-events: auto; width: 7%; aspect-ratio: 1; padding: 0; cursor: pointer;
-    border: none; border-radius: 22%; background: #555; color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    opacity: 0.3; transition: opacity 0.15s;
-  }
-  .icones button:hover, .icones button:focus-visible { opacity: 0.8; outline: none; }
-  .icones svg { width: 70%; height: 70%; }
-
   /* Panneaux */
   .panneau {
     position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.6);
@@ -49,6 +35,11 @@
   .boite label { display: block; font-weight: 600; margin-bottom: 6px; }
   .boite select { width: 100%; font: inherit; padding: 6px; background: #222; color: #eee; border: 1px solid #555; border-radius: 6px; }
   .boite .info { color: #aaa; font-size: 13px; margin: 8px 0 0; }
+  .boite section { margin: 0 0 18px; }
+  .boite .cases { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+  .boite .cases label { font-weight: normal; margin: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .boite .cases input { width: 18px; height: 18px; margin: 0; }
+  .boite .aide { border-top: 1px solid #333; padding-top: 6px; }
   .boite .fermer {
     display: block; margin: 18px 0 0 auto; font: inherit; padding: 6px 16px; cursor: pointer;
     background: #333; color: #eee; border: 1px solid #555; border-radius: 6px;
@@ -58,52 +49,63 @@
 <body>
 <div id="cadre">
   <canvas id="ecran" width="320" height="240" aria-label="Écran de l'horloge phase de lune"></canvas>
-  <div class="icones">
-    <button type="button" id="btn-aide" title="Aide" aria-label="Aide">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9a3 3 0 1 1 4 2.83c-.6.22-1 .8-1 1.45V14"/><path d="M12 18h.01"/></svg>
-    </button>
-    <button type="button" id="btn-param" title="Paramètres" aria-label="Paramètres">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-  </div>
-</div>
-
-<div class="panneau" id="panneau-aide" hidden role="dialog" aria-labelledby="titre-aide">
-  <div class="boite">
-    <h2 id="titre-aide">Aide</h2>
-    <h3>Changer d'écran</h3>
-    <ul>
-      <li>Ordinateur : double clic, ou touche Entrée.</li>
-      <li>Téléphone, tablette : glissez vers la gauche ou la droite.</li>
-    </ul>
-    <p class="info">Général → Courbes → Marées → Localité → Lune → Température</p>
-    <h3>Boutons + et −</h3>
-    <ul>
-      <li>Flèches → et ← du clavier.</li>
-      <li>Courbes : zoom de 10 jours à 1 an. Marées : marée suivante ou précédente.</li>
-    </ul>
-    <h3>Localité</h3>
-    <ul><li>Cliquez ou touchez une ville sur la carte (ou + et −) : les marées affichées suivent.</li></ul>
-    <h3>Paramètres (roue crantée)</h3>
-    <ul>
-      <li>Temp/hum : pas de données, données fictives, ou mesures de l'horloge (ESP32).</li>
-      <li>Les mesures de l'horloge ne sont disponibles que si la page est ouverte depuis l'horloge
-        (http://horloge.local).</li>
-    </ul>
-    <button type="button" class="fermer">Fermer</button>
-  </div>
 </div>
 
 <div class="panneau" id="panneau-param" hidden role="dialog" aria-labelledby="titre-param">
   <div class="boite">
     <h2 id="titre-param">Paramètres</h2>
-    <label for="choix-th">Temp/hum</label>
-    <select id="choix-th">
-      <option value="aucune">Pas de données</option>
-      <option value="fictives">Données fictives</option>
-      <option value="esp32">ESP32</option>
-    </select>
-    <p class="info" id="info-th"></p>
+    <section>
+      <label for="choix-taille">Taille de l'affichage</label>
+      <select id="choix-taille"></select>
+    </section>
+    <section>
+      <label>Éléments affichés (écran général)</label>
+      <div class="cases" id="elements">
+        <label><input type="checkbox" value="heure"> Heure</label>
+        <label><input type="checkbox" value="date"> Date</label>
+        <label><input type="checkbox" value="temp"> Température</label>
+        <label><input type="checkbox" value="hum"> Humidité</label>
+        <label><input type="checkbox" value="imageLune"> Image de la lune</label>
+        <label><input type="checkbox" value="phaseLune"> Phase de la lune</label>
+        <label><input type="checkbox" value="marees"> Horaires des marées</label>
+      </div>
+    </section>
+    <section>
+      <label for="choix-th">Temp/hum</label>
+      <select id="choix-th">
+        <option value="aucune">Pas de données</option>
+        <option value="fictives">Données fictives</option>
+        <option value="esp32">ESP32</option>
+      </select>
+      <p class="info" id="info-th"></p>
+    </section>
+    <section class="aide">
+      <label>Aide</label>
+      <h3>Ouvrir les paramètres</h3>
+      <ul>
+        <li>Ordinateur : clic droit sur l'écran.</li>
+        <li>Téléphone, tablette : appui long sur l'écran.</li>
+      </ul>
+      <h3>Changer d'écran</h3>
+      <ul>
+        <li>Ordinateur : double clic, ou touche Entrée.</li>
+        <li>Téléphone, tablette : glissez vers la gauche ou la droite.</li>
+      </ul>
+      <p class="info">Général → Courbes → Marées → Localité → Lune → Température</p>
+      <h3>Boutons + et −</h3>
+      <ul>
+        <li>Flèches → et ← du clavier.</li>
+        <li>Courbes : zoom de 10 jours à 1 an. Marées : marée suivante ou précédente.</li>
+      </ul>
+      <h3>Localité</h3>
+      <ul><li>Cliquez ou touchez une ville sur la carte (ou + et −) : les marées affichées suivent.</li></ul>
+      <h3>Temp/hum</h3>
+      <ul>
+        <li>Pas de données, données fictives, ou mesures de l'horloge (ESP32).</li>
+        <li>Les mesures de l'horloge ne sont disponibles que si la page est ouverte depuis l'horloge
+          (http://horloge.local).</li>
+      </ul>
+    </section>
     <button type="button" class="fermer">Fermer</button>
   </div>
 </div>

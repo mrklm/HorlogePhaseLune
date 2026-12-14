@@ -23,14 +23,17 @@ Le dessin est un portage en TypeScript du sketch Arduino V30, avec les mêmes co
 
 Ordre des écrans : Général → Courbes → Marées → Localité → Lune → Température.
 
-Dans les coins en haut de l'écran :
+**Paramètres :** clic droit sur l'écran (ordinateur) ou appui long (téléphone, tablette).
 
-- **? (Aide), coin gauche :** résumé des commandes.
-- **Roue crantée (Paramètres), coin droit :** réglage **Temp/hum**, la source de la température et de l'humidité :
+- **Taille de l'affichage :** de 50 % à 100 % de la plus grande taille possible (par pas de 10 %).
+- **Éléments affichés :** cases à décocher pour masquer, sur l'écran général, l'heure, la date, la température,
+  l'humidité, l'image de la lune, le nom de la phase ou les horaires des marées.
+- **Temp/hum :** la source de la température et de l'humidité :
   - *Pas de données* : rien n'est affiché (« --.- », « -- », courbes vides) ;
   - *Données fictives* (par défaut) : valeurs simulées ;
   - *ESP32* : mesures du capteur de l'horloge, quand la page est servie par son ESP32 (`http://horloge.local`,
     voir le [tutoriel](../tuto/08-esp32.md)). Ce choix est automatique quand la page vient de l'ESP32.
+- **Aide :** en bas du panneau, résumé des commandes.
 
 Les réglages sont mémorisés dans le navigateur.
 
@@ -93,7 +96,7 @@ fusionnés : l'émulateur passe d'une année à l'autre sans coupure.
 | `src/capteur.ts` | DHT22 simulé, historique, Δ 24 h / 7 j | `07_graph_historique_and_sd.ino` |
 | `src/ecrans.ts` | Les 5 écrans | `10_…`, `07_…`, `04_…`, `05_…` |
 | `src/main.ts` | Boucle, navigation, boutons et gestes | `260227HorlogeluneV30.ino`, `06_…` |
-| `src/interface.ts` | Icônes Paramètres et Aide, réglage Temp/hum | — |
+| `src/interface.ts` | Panneau Paramètres : taille, éléments affichés, Temp/hum, aide | — |
 | `src/esp32.ts` | Lecture de `mesures.json` et `historique.json` servis par l'ESP32 | — |
 | `build.mjs` | Intègre `donnees/` (marées, phases, carte `LOCAL.jpg`) et produit `dist/index.html` | — |
 

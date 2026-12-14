@@ -7,7 +7,9 @@ import { lireCapteur, moyenneFictive } from './capteur';
 import { esp, lireMesures, lireHistorique, moyenneEsp } from './esp32';
 import { Etat, ecranGeneral, ecranCourbes, ecranMarees, ecranLocalite, ecranLune, ecranTemperature, ZOOM_SPAN } from './ecrans';
 import { MAREES, LUNES, CARTE } from './generated/donnees';
-import { reglages, initInterface, estDansInterface, panneauOuvert, fermerPanneaux, sourceParDefaut, etatEsp32 } from './interface';
+import {
+  reglages, initInterface, estDansInterface, panneauOuvert, fermerPanneaux, ouvrirParametres, sourceParDefaut, etatEsp32,
+} from './interface';
 
 // Écrans, dans l'ordre du bouton Menu (06_navigation_screens.ino)
 // (la localité, choisie sur l'horloge par + et − maintenus, est ici un écran de la boucle)
@@ -29,7 +31,8 @@ const params = new URLSearchParams(location.search);
 fixerHeureDepart(params.get('t'));
 
 // --------------------------------------------------------------------------
-// Canvas net : échelle entière en pixels physiques
+// Canvas net : à 100 %, échelle entière en pixels physiques ; en dessous, réduction de cette taille
+// (le canvas garde une échelle entière, le navigateur le réduit en lissant)
 // --------------------------------------------------------------------------
 const canvas = document.getElementById('ecran') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d', { alpha: false })!;
@@ -37,11 +40,15 @@ const glcd = new Glcd(ctx);
 
 function dimensionner(): void {
   const dpr = window.devicePixelRatio || 1;
-  const echelle = Math.max(1, Math.floor(Math.min((innerWidth * dpr) / SCREEN_W, (innerHeight * dpr) / SCREEN_H)));
+  const pleine = Math.max(1, Math.floor(Math.min((innerWidth * dpr) / SCREEN_W, (innerHeight * dpr) / SCREEN_H)));
+  const affichee = pleine * reglages.taille / 100;                 // pixels physiques par pixel de l'écran
+  const echelle = Math.max(1, Math.ceil(affichee));
+  const entiere = affichee === echelle;
   canvas.width = SCREEN_W * echelle;
   canvas.height = SCREEN_H * echelle;
-  canvas.style.width = `${canvas.width / dpr}px`;
-  canvas.style.height = `${canvas.height / dpr}px`;
+  canvas.style.width = `${(SCREEN_W * affichee) / dpr}px`;
+  canvas.style.height = `${(SCREEN_H * affichee) / dpr}px`;
+  canvas.style.imageRendering = entiere ? 'pixelated' : 'auto';
   ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
   ctx.imageSmoothingEnabled = false;
   dessiner();
@@ -110,7 +117,7 @@ function etat(): Etat {
   const { temp, hum } = lireTH(local);
   return {
     utc, local, phase: phaseDepuisUtc(utc), temp, hum, marees, prev, next, localite,
-    zoomCourbes, decalageMarees, lunes: lunes.map(imagePrete), ...sourceHistorique(),
+    zoomCourbes, decalageMarees, lunes: lunes.map(imagePrete), elements: reglages.elements, ...sourceHistorique(),
   };
 }
 
@@ -201,16 +208,47 @@ addEventListener('keydown', (ev) => {
   ev.preventDefault();
 });
 
-// Téléphone et tablette : glisser à gauche ou à droite = Menu
+// Ordinateur : clic droit = Paramètres (et appui long sur les navigateurs qui le traduisent en menu contextuel)
+addEventListener('contextmenu', (ev) => {
+  if (estDansInterface(ev.target)) return;
+  ev.preventDefault();
+  ouvrirParametres();
+});
+
+// Téléphone et tablette : glisser à gauche ou à droite = Menu, appui long = Paramètres
 const SEUIL_GLISSER = 40;    // px
+const APPUI_LONG_MS = 600;
+const TOLERANCE_APPUI = 15;  // px de déplacement tolérés pendant l'appui long
 let debutTouche: { x: number; y: number } | null = null;
+let minuterieAppui = 0;
+let appuiLong = false;
+
+function annulerAppuiLong(): void { clearTimeout(minuterieAppui); minuterieAppui = 0; }
 
 addEventListener('touchstart', (ev) => {
+  annulerAppuiLong();
+  appuiLong = false;
   if (ev.touches.length !== 1 || estDansInterface(ev.target)) { debutTouche = null; return; }
   debutTouche = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+  minuterieAppui = window.setTimeout(() => {
+    minuterieAppui = 0;
+    appuiLong = true;
+    debutTouche = null;
+    ouvrirParametres();
+  }, APPUI_LONG_MS);
 }, { passive: true });
 
+addEventListener('touchmove', (ev) => {
+  if (!debutTouche || !minuterieAppui) return;
+  const p = ev.touches[0];
+  if (Math.hypot(p.clientX - debutTouche.x, p.clientY - debutTouche.y) > TOLERANCE_APPUI) annulerAppuiLong();
+}, { passive: true });
+
+addEventListener('touchcancel', () => { annulerAppuiLong(); debutTouche = null; });
+
 addEventListener('touchend', (ev) => {
+  annulerAppuiLong();
+  if (appuiLong) { appuiLong = false; ev.preventDefault(); return; }   // pas de clic simulé sur le panneau
   if (!debutTouche || ev.changedTouches.length !== 1) return;
   const p = ev.changedTouches[0];
   const dx = p.clientX - debutTouche.x, dy = p.clientY - debutTouche.y;
@@ -230,7 +268,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --------------------------------------------------------------------------
-initInterface(() => { if (reglages.th === 'esp32') interrogerEsp(true); dessiner(); });
+initInterface(() => { if (reglages.th === 'esp32') interrogerEsp(true); dessiner(); }, dimensionner);
 
 // ESP32 : mesures toutes les 10 s, historique toutes les 15 min
 let dernierHistorique = 0;

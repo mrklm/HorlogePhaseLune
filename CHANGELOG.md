@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 14/12/2026
+
+- Émulateur : Paramètres au clic droit (ordinateur) ou à l'appui long (téléphone, tablette) ; icônes retirées.
+- Paramètres : taille de l'affichage (50 % à 100 %), éléments affichés de l'écran général, aide en dernière section.
+
 ## 0.5.0 — 13/12/2026
 
 - Passerelle Wi-Fi ESP32 : reçoit les mesures du Mega (série), garde 400 jours de moyennes horaires et sert l'écran sur http://horloge.local.

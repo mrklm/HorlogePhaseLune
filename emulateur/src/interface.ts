@@ -1,6 +1,16 @@
-// Icônes Paramètres (roue crantée) et Aide (?), et leurs panneaux.
+// Panneau Paramètres (taille de l'affichage, éléments affichés, Temp/hum, aide).
+// Ouverture : appui long (téléphone, tablette) ou clic droit (ordinateur).
 
 export type SourceTH = 'aucune' | 'fictives' | 'esp32';
+
+// Éléments de l'écran général que l'on peut masquer
+export const ELEMENTS = ['heure', 'date', 'temp', 'hum', 'imageLune', 'phaseLune', 'marees'] as const;
+export type ElementAffiche = typeof ELEMENTS[number];
+export type Elements = Record<ElementAffiche, boolean>;
+
+export const TAILLES = [50, 60, 70, 80, 90, 100];
+const CLE_TAILLE = 'horloge-lune.taille';
+const CLE_ELEMENTS = 'horloge-lune.elements';
 
 const CLE_TH = 'horloge-lune.temp-hum';
 const SOURCES: SourceTH[] = ['aucune', 'fictives', 'esp32'];
@@ -20,8 +30,30 @@ function lireSource(): SourceTH | null {
   return null;
 }
 
+function lireTaille(): number {
+  try { const t = Number(localStorage.getItem(CLE_TAILLE)); if (TAILLES.includes(t)) return t; } catch { /* */ }
+  return 100;
+}
+
+function lireElements(): Elements {
+  const e = Object.fromEntries(ELEMENTS.map((k) => [k, true])) as Elements;
+  try {
+    const m = JSON.parse(localStorage.getItem(CLE_ELEMENTS) ?? '{}') as Partial<Elements>;
+    for (const k of ELEMENTS) if (typeof m[k] === 'boolean') e[k] = m[k]!;
+  } catch { /* stockage indisponible ou valeur illisible */ }
+  return e;
+}
+
+function memoriser(cle: string, valeur: string): void {
+  try { localStorage.setItem(cle, valeur); } catch { /* sans importance */ }
+}
+
 const memorisee = lireSource();
-export const reglages = { th: memorisee ?? 'fictives' as SourceTH };
+export const reglages = {
+  th: memorisee ?? 'fictives' as SourceTH,
+  taille: lireTaille(),          // % de la plus grande taille possible
+  elements: lireElements(),
+};
 
 // Source par défaut quand l'utilisateur n'a rien choisi (ESP32 si la page vient de l'horloge)
 export function sourceParDefaut(s: SourceTH): void {
@@ -46,9 +78,9 @@ export function etatEsp32(texte: string): void {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Vrai si l'élément fait partie de l'interface (icônes ou panneaux) : les gestes de l'écran l'ignorent
+// Vrai si la cible fait partie d'un panneau : les gestes de l'écran l'ignorent
 export function estDansInterface(cible: EventTarget | null): boolean {
-  return cible instanceof Element && !!cible.closest('.icones, .panneau');
+  return cible instanceof Element && !!cible.closest('.panneau');
 }
 
 export function panneauOuvert(): boolean {
@@ -59,10 +91,15 @@ export function fermerPanneaux(): void {
   document.querySelectorAll<HTMLElement>('.panneau').forEach((p) => { p.hidden = true; });
 }
 
-export function initInterface(surChangement: () => void): void {
-  const ouvrir = (id: string) => { fermerPanneaux(); $(id).hidden = false; };
-  $('btn-aide').addEventListener('click', () => ouvrir('panneau-aide'));
-  $('btn-param').addEventListener('click', () => ouvrir('panneau-param'));
+export function ouvrirParametres(): void {
+  const p = $('panneau-param');
+  if (!p.hidden) return;
+  p.hidden = false;
+  p.querySelector('.boite')?.scrollTo(0, 0);
+}
+
+// surChangement : réglage modifié (redessiner) ; surTaille : taille de l'affichage modifiée
+export function initInterface(surChangement: () => void, surTaille: () => void): void {
 
   // Fermeture : bouton Fermer ou clic à côté de la boîte
   document.querySelectorAll<HTMLElement>('.panneau').forEach((p) => {
@@ -78,7 +115,28 @@ export function initInterface(surChangement: () => void): void {
   choix.addEventListener('change', () => {
     reglages.th = choix.value as SourceTH;
     afficherInfo();
-    try { localStorage.setItem(CLE_TH, reglages.th); } catch { /* sans importance */ }
+    memoriser(CLE_TH, reglages.th);
     surChangement();
+  });
+
+  // Taille de l'affichage
+  const taille = $<HTMLSelectElement>('choix-taille');
+  taille.innerHTML = TAILLES.map((t) => `<option value="${t}">${t} %</option>`).join('');
+  taille.value = String(reglages.taille);
+  taille.addEventListener('change', () => {
+    reglages.taille = Number(taille.value);
+    memoriser(CLE_TAILLE, taille.value);
+    surTaille();
+  });
+
+  // Éléments affichés
+  document.querySelectorAll<HTMLInputElement>('#elements input[type=checkbox]').forEach((c) => {
+    const k = c.value as ElementAffiche;
+    c.checked = reglages.elements[k];
+    c.addEventListener('change', () => {
+      reglages.elements[k] = c.checked;
+      memoriser(CLE_ELEMENTS, JSON.stringify(reglages.elements));
+      surChangement();
+    });
   });
 }

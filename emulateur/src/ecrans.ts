@@ -7,6 +7,7 @@ import {
 import { PHASES, JOUR_MS, champs } from './temps';
 import { Maree, LOCALITES, evenementDecale, evenementsAutour, hauteurInterpolee } from './marees';
 import { historique10Jours, paquets, delta24h7j, FnMoyenne } from './capteur';
+import type { Elements } from './interface';
 
 export interface Etat {
   utc: number;
@@ -23,6 +24,7 @@ export interface Etat {
   zoomCourbes: number;
   decalageMarees: number;
   lunes: (HTMLImageElement | null)[];
+  elements: Elements;    // éléments de l'écran général à afficher
 }
 
 const IMG_W = 100, IMG_H = 100, OFFSET_Y = 15;
@@ -83,64 +85,79 @@ function dessinerMaree(g: Glcd, e: Maree, x: number, yTexte: number, yVague: num
 // ===========================================================================
 export function ecranGeneral(g: Glcd, e: Etat): void {
   const c = champs(e.local);
+  const aff = e.elements;
   g.clrScr();
   g.setBackColor(NOIR);
 
   const lune = e.lunes[e.phase];
-  if (lune) g.drawImage(lune, IMG_X, IMG_Y, IMG_W, IMG_H);
+  if (lune && aff.imageLune) g.drawImage(lune, IMG_X, IMG_Y, IMG_W, IMG_H);
 
   // Heure en 7 segments
-  g.setFont('seven');
   g.setColor(VGA_WHITE);
-  const charW = 32, charH = 50, timeY = 5;
-  let startX = (SCREEN_W - (charW * 4 + 8)) / 2;
-  if (c.heure >= 10 && c.heure < 20) startX -= 4;
-  g.print(pad2(c.heure), startX, timeY);
-  const colonX = startX + charW * 2, colonY = timeY + charH / 2;
-  g.fillRect(colonX, colonY - 8, colonX + 3, colonY - 4);
-  g.fillRect(colonX, colonY + 4, colonX + 3, colonY + 8);
-  g.print(pad2(c.minute), colonX + 8, timeY);
+  if (aff.heure) {
+    g.setFont('seven');
+    const charW = 32, charH = 50, timeY = 5;
+    let startX = (SCREEN_W - (charW * 4 + 8)) / 2;
+    if (c.heure >= 10 && c.heure < 20) startX -= 4;
+    g.print(pad2(c.heure), startX, timeY);
+    const colonX = startX + charW * 2, colonY = timeY + charH / 2;
+    g.fillRect(colonX, colonY - 8, colonX + 3, colonY - 4);
+    g.fillRect(colonX, colonY + 4, colonX + 3, colonY + 8);
+    g.print(pad2(c.minute), colonX + 8, timeY);
+  }
 
   // Date
   g.setFont('small');
-  const date = `${pad2(c.jour)}/${pad2(c.mois)}/${String(c.annee).padStart(4, '0')}`;
-  g.print(date, Math.trunc((SCREEN_W - 8 * date.length) / 2) + 8 - 5, 45 + OFFSET_Y);
+  if (aff.date) {
+    const date = `${pad2(c.jour)}/${pad2(c.mois)}/${String(c.annee).padStart(4, '0')}`;
+    g.print(date, Math.trunc((SCREEN_W - 8 * date.length) / 2) + 8 - 5, 45 + OFFSET_Y);
+  }
 
   // Température (1 décimale) et humidité : updateTempHumGeneral()
   g.setFont('big');
-  let tempStr = '--.-';
-  if (e.temp !== null) { const t10 = Math.round(e.temp * 10); tempStr = `${Math.trunc(t10 / 10)}.${Math.abs(t10 % 10)}`; }
-  const xTemp = TEMP_X - 16 - 8;
-  g.print(tempStr, xTemp, TEMP_Y);
-  g.fillCircle(xTemp + 16 * tempStr.length + 7, TEMP_Y + 8 - 3, 3);
-  const humStr = e.hum === null ? '--' : String(e.hum);
-  g.print(humStr, HUM_X, HUM_Y);
-  const px = HUM_X + 16 * humStr.length + 8, py = HUM_Y + 8 - 2;
-  g.drawLine(px, py + 3, px + 6, py - 3);
-  g.fillCircle(px + 1, py - 3, 2);
-  g.fillCircle(px + 5, py + 3, 2);
+  if (aff.temp) {
+    let tempStr = '--.-';
+    if (e.temp !== null) { const t10 = Math.round(e.temp * 10); tempStr = `${Math.trunc(t10 / 10)}.${Math.abs(t10 % 10)}`; }
+    const xTemp = TEMP_X - 16 - 8;
+    g.print(tempStr, xTemp, TEMP_Y);
+    g.fillCircle(xTemp + 16 * tempStr.length + 7, TEMP_Y + 8 - 3, 3);
+  }
+  if (aff.hum) {
+    const humStr = e.hum === null ? '--' : String(e.hum);
+    g.print(humStr, HUM_X, HUM_Y);
+    const px = HUM_X + 16 * humStr.length + 8, py = HUM_Y + 8 - 2;
+    g.drawLine(px, py + 3, px + 6, py - 3);
+    g.fillCircle(px + 1, py - 3, 2);
+    g.fillCircle(px + 5, py + 3, 2);
+  }
 
   // Nom de la phase
   g.setFont('small');
-  const nom = PHASES[e.phase];
-  g.print(nom, Math.trunc((SCREEN_W - 8 * nom.length) / 2), IMG_Y + IMG_H + 25);
+  if (aff.phaseLune) {
+    const nom = PHASES[e.phase];
+    g.print(nom, Math.trunc((SCREEN_W - 8 * nom.length) / 2), IMG_Y + IMG_H + 25);
+  }
 
-  // Mini-courbes sur 10 jours
+  // Mini-courbes sur 10 jours (chacune suit sa valeur : température ou humidité)
   const repli = e.temp !== null && e.hum !== null ? { t: e.temp, h: e.hum } : null;
-  const hist = e.historique ? historique10Jours(e.local, e.historique, repli) : null;
-  if (hist && e.temp !== null && e.hum !== null) {
-    miniCourbe(g, GRAPH_TEMP_X, GRAPH_TEMP_Y, hist.t, 1, couleurTemp(e.temp));
-    miniCourbe(g, GRAPH_HUM_X, GRAPH_HUM_Y, hist.h, 2, couleurHum(e.hum));
-  } else {
-    g.setColor([120, 120, 120]);
-    g.drawRect(GRAPH_TEMP_X, GRAPH_TEMP_Y, GRAPH_TEMP_X + GRAPH_W, GRAPH_TEMP_Y + GRAPH_H);
-    g.drawRect(GRAPH_HUM_X, GRAPH_HUM_Y, GRAPH_HUM_X + GRAPH_W, GRAPH_HUM_Y + GRAPH_H);
+  const hist = e.historique && (aff.temp || aff.hum) ? historique10Jours(e.local, e.historique, repli) : null;
+  const cadreVide = (x: number, y: number) => { g.setColor([120, 120, 120]); g.drawRect(x, y, x + GRAPH_W, y + GRAPH_H); };
+  const avecCourbes = hist && e.temp !== null && e.hum !== null;
+  if (aff.temp) {
+    if (avecCourbes) miniCourbe(g, GRAPH_TEMP_X, GRAPH_TEMP_Y, hist.t, 1, couleurTemp(e.temp!));
+    else cadreVide(GRAPH_TEMP_X, GRAPH_TEMP_Y);
+  }
+  if (aff.hum) {
+    if (avecCourbes) miniCourbe(g, GRAPH_HUM_X, GRAPH_HUM_Y, hist.h, 2, couleurHum(e.hum!));
+    else cadreVide(GRAPH_HUM_X, GRAPH_HUM_Y);
   }
 
   // Marées précédente (haut gauche) et suivante (haut droite)
-  g.setColor(BLEU_MAREE);
-  if (e.prev) dessinerMaree(g, e.prev, 2, 2, 4, 2);
-  if (e.next) dessinerMaree(g, e.next, SCREEN_W - LARGEUR_MAREE - 2, 2, 4, 2);
+  if (aff.marees) {
+    g.setColor(BLEU_MAREE);
+    if (e.prev) dessinerMaree(g, e.prev, 2, 2, 4, 2);
+    if (e.next) dessinerMaree(g, e.next, SCREEN_W - LARGEUR_MAREE - 2, 2, 4, 2);
+  }
 }
 
 function miniCourbe(g: Glcd, x0: number, y0: number, v: number[], ecartMin: number, coul: RGB): void {
