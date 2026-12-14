@@ -4,3 +4,4 @@ prive/
 node_modules/
 emulateur/dist/
 emulateur/src/generated/
+__pycache__/

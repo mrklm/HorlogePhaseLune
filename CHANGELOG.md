@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 14/12/2026
+
+- Outil `outils/marees.py` : convertit des horaires de marées copiés (texte, CSV, PDF) en fichier `XXAA.TXT`, avec
+  aperçu du marégramme et contrôles (jours manquants, alternance, hauteurs).
+
 ## 0.6.3 — 14/12/2026
 
 - Paramètres : titre « Horloge phase de lune » et numéro de version en haut du panneau.

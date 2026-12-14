@@ -45,7 +45,24 @@ l'année (`CA26.TXT` pour Cancale en 2026). Une ligne par pleine ou basse mer, e
 
 Le sketch connaît 4 localités : Saint Cast (`SC`), Saint Malo (`SM`), Cancale (`CA`, par défaut) et Granville
 (`GR`). Seul `CA26.TXT` est fourni. Pour une autre localité ou une autre année, produisez le fichier à partir de la
-source de prévisions de votre choix, en respectant ses conditions d'utilisation. Pour une nouvelle année, pensez
+source de prévisions de votre choix, en respectant ses conditions d'utilisation.
+
+Le convertisseur [`outils/marees.py`](../outils/marees.py) (Python 3, sans bibliothèque à installer) s'en charge :
+
+```
+python3 outils/marees.py
+```
+
+Choisissez la localité et l'année, collez les horaires copiés depuis un site ou un annuaire (ou ouvrez un fichier
+`.txt`, `.csv` ou `.pdf`), puis **Ajouter aux marées**. On peut ajouter un mois après l'autre. Un aperçu du
+marégramme permet de vérifier la lecture, et les contrôles signalent les jours manquants ou les incohérences.
+**Enregistrer** produit le fichier `XXAA.TXT`. Il accepte les dates (`14/02/2026`, `samedi 14 février 2026`, en-tête
+de mois puis `Sam. 14`…), les heures (`05:12`, `05h12`), les types (`PM`/`BM`, pleine/basse mer ; sinon déduits des
+hauteurs), les hauteurs (`9,91 m`) et les coefficients. En ligne de commande :
+
+```
+python3 outils/marees.py --code CA --annee 2027 source.txt -o CA27.TXT
+``` Pour une nouvelle année, pensez
 aussi à changer les noms de fichiers dans `TIDE_LOC_FILES` (`260227HorlogeluneV30.ino`).
 
 [← Le câblage](02-cablage.md) · [Suite : le téléversement →](04-televersement.md)

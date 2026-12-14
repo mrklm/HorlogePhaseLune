@@ -38,6 +38,7 @@ boitier/     fichiers 3D du boîtier (à venir)
 donnees/     marées et images des phases (utilisées par l'émulateur)
 emulateur/   émulateur web en TypeScript
 esp32/       passerelle Wi-Fi (option)
+outils/      convertisseur de marées (Python)
 tuto/        tutoriel de fabrication
 ```
 

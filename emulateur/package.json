@@ -1,6 +1,6 @@
 {
   "name": "horloge-phase-lune-emulateur",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "private": true,
   "description": "Émulateur web de l'écran de l'horloge phase de lune (Arduino Mega, TFT 320 × 240)",
   "type": "module",
