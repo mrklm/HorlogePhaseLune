@@ -1,7 +1,7 @@
 # Émulateur de l'écran
 
 Une page web qui affiche ce que montre l'écran de l'horloge, à l'heure réelle : heure, date, phase de la lune,
-marées de Cancale, et température et humidité simulées.
+marées de 4 localités, et température et humidité simulées.
 
 **En ligne :** <https://mrklm.github.io/HorlogePhaseLune/>
 
@@ -49,8 +49,9 @@ allumé.
 - **Réglage de l'heure :** pas de combo + et − ; l'heure vient de l'appareil.
 - **Choix de la localité :** sur l'horloge, il s'ouvre en maintenant + et − sur l'écran Marées ; ici, c'est un écran
   de la boucle, avec la carte (fond © les contributeurs d'OpenStreetMap).
-- **Marées :** seules celles de Cancale sont fournies (`donnees/CA26.TXT`, jusqu'au 31/12/2026). Pour une autre
-  ville, l'écran Localité signale le fichier manquant et l'écran Marées affiche « MAREES: SD? », comme l'horloge.
+- **Marées :** Cancale de février 2026 à novembre 2027 (`donnees/CA26.TXT`, `CA27.TXT`), Saint Cast, Saint Malo
+  et Granville de janvier à novembre 2027 (`SC27.TXT`, `SM27.TXT`, `GR27.TXT`). En dehors de ces périodes, l'écran
+  Marées affiche « MAREES: SD? », comme l'horloge.
 
 ## Installation et build
 

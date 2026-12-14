@@ -34,8 +34,10 @@ ok(parseTideLine('# commentaire') === null && parseTideLine('2026-02-14;12:03;L;
   ok(next?.t === L('2026-12-13T16:15:00') && next.type === 'L', 'suivante = 16H15 basse');
   const surLaMinute = precedenteSuivante(ev, L('2026-12-13T16:15:30'));
   ok(surLaMinute.next?.t === L('2026-12-13T16:15:00'), 'événement de la minute courante = suivante');
-  const fin = precedenteSuivante(ev, L('2027-01-01T08:00:00'));
-  ok(fin.next === null && fin.prev?.t === L('2026-12-31T19:34:00'), 'après la fin du fichier');
+  const raccord = precedenteSuivante(ev, L('2027-01-01T08:00:00'));
+  ok(raccord.prev?.t === L('2027-01-01T07:54:00') && raccord.next?.t === L('2027-01-01T13:19:00'), 'CA26 + CA27 fusionnés');
+  const fin = precedenteSuivante(ev, L('2027-12-01T08:00:00'));
+  ok(fin.next === null && fin.prev?.t === L('2027-11-30T20:25:00'), 'après la fin des fichiers');
 }
 {
   // Plus proche de 10 h : 09H12 ; +1 → 16H15 ; −1 → 03H52

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 — 14/12/2026
+
+- Marées 2027 (janvier à novembre) de Cancale, Saint Cast, Saint Malo et Granville (`donnees/`, `sd/`).
+- Outil marées : lecture d'un annuaire `.odt` de plusieurs localités, un fichier par localité.
+- Émulateur : les 4 localités ont leurs marées.
+
 ## 0.7.0 — 14/12/2026
 
 - Outil `outils/marees.py` : convertit des horaires de marées copiés (texte, CSV, PDF) en fichier `XXAA.TXT`, avec

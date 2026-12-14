@@ -1,9 +1,12 @@
 """Tests du convertisseur de marées : python3 -m unittest test_marees (depuis outils/)."""
+import tempfile
 import unittest
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from marees import analyser, ecrire, fusionner, verifier, hauteur_a, Maree
+from marees import (analyser, analyser_annuaire, est_annuaire, lire_fichier, ecrire, fusionner, verifier,
+                    hauteur_a, Maree)
 
 CA26 = Path(__file__).resolve().parent.parent / 'donnees' / 'CA26.TXT'
 
@@ -65,6 +68,72 @@ class Formats(unittest.TestCase):
         ete, _ = analyser('14/07/2026 03:12 PM 9,91 m 45', 2026, utc=True)
         self.assertEqual(hiver[0].dt, datetime(2026, 2, 14, 5, 12))
         self.assertEqual(ete[0].dt, datetime(2026, 7, 14, 5, 12))
+
+
+ANNUAIRE = """Marées 2027 (les mois de decembre sont pour 2026)
+--------------- St Malo
+janvier
+Marée basse 07h44 4.24m
+Marée haute 13h19 9.56m
+47
+Marée basse 20h15 4.37m
+Lune
+Dernier croissant de lune
+Saint
+Sainte Marie
+Lever 09h00
+08h22min
++1 min
+Coucher 17h22
+samedi 2
+Marée haute 02h02 9.28m
+Marée basse 08h50 4.56m
+45
+Marée haute 14h33 9.21m
+Marée basse 21h25 4.60m
+44
+decembre
+jeudi 31
+Marée haute 00h06 10.19m
+Marée basse 06h55 3.53m
+61
+------------------ Granville
+Janvier
+vendredi 1
+Marée haute 01h09 10.12m
+Marée basse 08h01 4.39m
+51
+"""
+
+
+class Annuaire(unittest.TestCase):
+    def test_lecture(self):
+        self.assertTrue(est_annuaire(ANNUAIRE))
+        res, av = analyser_annuaire(ANNUAIRE, 2027)
+        self.assertEqual(av, [])
+        self.assertEqual(sorted(res), ['GR', 'SM'])
+        sm = resume(res['SM'])
+        self.assertEqual(sm[:2], [('31/12 00:06', 'H', 10.19, 61), ('31/12 06:55', 'L', 3.53, None)])
+        self.assertEqual(res['SM'][0].dt.year, 2026)          # décembre de l'année précédente
+        self.assertEqual(sm[2:], [
+            ('01/01 07:44', 'L', 4.24, None), ('01/01 13:19', 'H', 9.56, 47), ('01/01 20:15', 'L', 4.37, None),
+            ('02/01 02:02', 'H', 9.28, 45), ('02/01 08:50', 'L', 4.56, None),
+            ('02/01 14:33', 'H', 9.21, 44), ('02/01 21:25', 'L', 4.60, None)])
+        self.assertEqual(resume(res['GR']), [('01/01 01:09', 'H', 10.12, 51), ('01/01 08:01', 'L', 4.39, None)])
+        self.assertNotIn('2026', ecrire(res['SM'], 'SM', 2027).split('\n', 2)[2])
+
+    def test_jour_faux_et_odt(self):
+        texte = ANNUAIRE.replace('samedi 2', 'lundi 2')
+        _, av = analyser_annuaire(texte, 2027)
+        self.assertTrue(any('nom(s) de jour' in a for a in av))
+        corps = ''.join(f'<text:p>{l}</text:p>' for l in ANNUAIRE.splitlines())
+        with tempfile.TemporaryDirectory() as d:
+            ch = Path(d) / 'a.odt'
+            with zipfile.ZipFile(ch, 'w') as z:
+                z.writestr('content.xml', f'<office:document-content><office:body>{corps}</office:body>'
+                                          '</office:document-content>')
+            res, _ = analyser_annuaire(lire_fichier(ch), 2027)
+        self.assertEqual(len(res['SM']), 9)
 
 
 class Controles(unittest.TestCase):

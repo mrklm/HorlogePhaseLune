@@ -8,6 +8,12 @@ en fichier XXAA.TXT pour la carte SD de l'horloge et l'émulateur :
 
 Fenêtre :           python3 marees.py
 Ligne de commande : python3 marees.py --code CA --annee 2027 source.txt [autre.txt …] [-o CA27.TXT]
+Annuaire (.odt) :   python3 marees.py --annuaire "marees 2027.odt" --annee 2027 [-d dossier]
+
+Annuaire : un document de plusieurs localités, chacune annoncée par une ligne « ------- Nom », puis pour chaque
+mois son nom, et pour chaque jour « samedi 2 », « Marée haute 02h02 9.28m », le coefficient seul sur une ligne
+après la pleine mer… Les autres lignes (lune, saint, lever et coucher du soleil) sont ignorées. L'année de chaque
+mois est déduite des noms des jours (décembre de l'année précédente, par exemple).
 
 Le texte est lu jour par jour : pour chaque date trouvée, on relève dans l'ordre les heures, les types
 (PM / BM, pleine mer / basse mer, H / L…), les hauteurs et les coefficients, qu'ils soient sur une même ligne
@@ -16,11 +22,14 @@ ou regroupés en colonnes. Sans type indiqué, pleines et basses mers sont dédu
 from __future__ import annotations
 
 import argparse
+import html
 import math
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
+import zipfile
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -204,8 +213,22 @@ def analyser(texte: str, annee: int, utc: bool = False) -> tuple[list[Maree], li
     return fusionner([], marees), avert
 
 
+def _texte_odt(chemin: Path) -> str:
+    """Texte d'un document LibreOffice (.odt) : un paragraphe par ligne."""
+    with zipfile.ZipFile(chemin) as z:
+        x = z.read('content.xml').decode('utf-8')
+    x = re.sub(r'<text:tab/>', '\t', x)
+    x = re.sub(r'<text:line-break/>', '\n', x)
+    x = re.sub(r'<text:s(?: text:c="(\d+)")?/>', lambda m: ' ' * int(m.group(1) or 1), x)
+    x = re.sub(r'</text:p>|</text:h>|</table:table-row>', '\n', x)
+    x = re.sub(r'</table:table-cell>', '\t', x)
+    return html.unescape(re.sub(r'<[^>]+>', '', x))
+
+
 def lire_fichier(chemin: Path) -> str:
-    """Texte d'un fichier .txt / .csv / .pdf (pdftotext requis pour les PDF)."""
+    """Texte d'un fichier .txt / .csv / .odt / .pdf (pdftotext requis pour les PDF)."""
+    if chemin.suffix.lower() == '.odt':
+        return _texte_odt(chemin)
     if chemin.suffix.lower() == '.pdf':
         if not shutil.which('pdftotext'):
             raise RuntimeError('La lecture des PDF demande « pdftotext » (paquet poppler-utils).')
@@ -218,6 +241,123 @@ def lire_fichier(chemin: Path) -> str:
         except UnicodeDecodeError:
             pass
     return brut.decode('latin-1')
+
+
+# ---------------------------------------------------------------------------
+# Annuaire de plusieurs localités (document .odt de l'utilisateur)
+# ---------------------------------------------------------------------------
+def _sans_accents(s: str) -> str:
+    return unicodedata.normalize('NFD', s.lower()).encode('ascii', 'ignore').decode()
+
+
+def code_localite(nom: str) -> str | None:
+    n = re.sub(r'[^a-z]', '', _sans_accents(nom).replace('saint', 'st'))
+    for cle, code in (('stmalo', 'SM'), ('stcast', 'SC'), ('cancale', 'CA'), ('granville', 'GR')):
+        if cle in n:
+            return code
+    return None
+
+
+_SECTION = re.compile(r'^-{3,}\s*(.+?)\s*$')
+_MOIS_SEUL = re.compile(r'^(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)'
+                        r'(?:\s+(\d{4}))?$')
+_NOMS_MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre',
+              'novembre', 'decembre']
+_JOURS = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
+_JOUR_SEUL = re.compile(r'^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+(\d{1,2})(?:er)?$')
+_MAREE = re.compile(r'^(?:maree\s+(haute|basse)\s+|(pm|bm)\s+)?(\d{1,2})\s*[h:]\s*(\d{2})\s+(\d{1,2}[.,]\d{1,3})\s*m$')
+_COEF = re.compile(r'^(\d{2,3})$')
+
+
+def est_annuaire(texte: str) -> bool:
+    return any((m := _SECTION.match(l.strip())) and code_localite(m.group(1)) for l in texte.splitlines())
+
+
+def analyser_annuaire(texte: str, annee: int) -> tuple[dict[str, list[Maree]], list[str]]:
+    """Annuaire multi-localités -> {code: marées triées}, avertissements."""
+    av: list[str] = []
+    blocs = []        # [code, mois, année indiquée, [éléments]]
+    code = None
+    for brute in texte.splitlines():
+        l = _sans_accents(brute.strip())
+        if not l:
+            continue
+        if m := _SECTION.match(brute.strip()):
+            code = code_localite(m.group(1))
+            if not code:
+                av.append(f'Localité inconnue ignorée : « {m.group(1)} ».')
+            continue
+        if code is None:
+            continue
+        if m := _MOIS_SEUL.match(l):
+            blocs.append([code, _NOMS_MOIS.index(m.group(1)) + 1, int(m.group(2)) if m.group(2) else None, []])
+            continue
+        if not blocs or blocs[-1][0] != code:
+            continue
+        if m := _JOUR_SEUL.match(l):
+            blocs[-1][3].append(('jour', _JOURS.index(m.group(1)), int(m.group(2))))
+        elif m := _MAREE.match(l):
+            ty = m.group(1) or m.group(2)
+            ty = None if ty is None else ('H' if ty in ('haute', 'pm') else 'L')
+            if ty is None:
+                av.append(f'{LOCALITES[code]} : ligne sans type (« {brute.strip()} »), type déduit des hauteurs.')
+            blocs[-1][3].append(('maree', ty, int(m.group(3)), int(m.group(4)), float(m.group(5).replace(',', '.'))))
+        elif m := _COEF.match(l):
+            blocs[-1][3].append(('coef', int(m.group(1))))
+
+    brutes: dict[str, list[list]] = {}
+    for code, mois, an_indique, elems in blocs:
+        nom_bloc = f'{LOCALITES[code]}, {_NOMS_MOIS[mois - 1]}'
+        # Année du mois : celle que donnent les noms des jours (année choisie, précédente ou suivante)
+        jours = [(e[1], e[2]) for e in elems if e[0] == 'jour']
+
+        def accord(a: int) -> int:
+            n = 0
+            for js, j in jours:
+                try:
+                    n += date(a, mois, j).weekday() == js
+                except ValueError:
+                    pass
+            return n
+        if an_indique:
+            an = an_indique
+        else:
+            an = max((annee, annee - 1, annee + 1), key=accord) if jours else annee
+        if jours and accord(an) < len(jours):
+            av.append(f'{nom_bloc} {an} : {len(jours) - accord(an)} nom(s) de jour ne correspondent pas à la date.')
+        jour = 1         # marées avant le premier « lundi 1 » : jour 1
+        liste = brutes.setdefault(code, [])
+        derniere_pm = None
+        for e in elems:
+            if e[0] == 'jour':
+                jour = e[2]
+            elif e[0] == 'maree':
+                try:
+                    dt = datetime(an, mois, jour, e[2], e[3])
+                except ValueError:
+                    av.append(f'{nom_bloc} : date impossible (jour {jour}), marée ignorée.')
+                    continue
+                ev = [dt, e[1], e[4], None]
+                liste.append(ev)
+                if e[1] == 'H':
+                    derniere_pm = ev
+            elif e[0] == 'coef':
+                if derniere_pm is not None and derniere_pm[3] is None:
+                    derniere_pm[3] = e[1]
+                else:
+                    av.append(f'{nom_bloc} {jour} : coefficient {e[1]} sans pleine mer, ignoré.')
+
+    res = {}
+    for code, liste in brutes.items():
+        liste.sort(key=lambda e: e[0])
+        for i, e in enumerate(liste):
+            if e[1] is None:
+                voisins = [liste[k][2] for k in (i - 1, i + 1) if 0 <= k < len(liste)]
+                e[1] = 'H' if e[2] > sum(voisins) / len(voisins) else 'L'
+        res[code] = fusionner([], [Maree(dt, ty, h, c if ty == 'H' else None) for dt, ty, h, c in liste])
+    if not res:
+        av.append('Aucune localité reconnue (lignes « ------- Saint Malo », « ------- Cancale »…).')
+    return res, av
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +422,9 @@ def fenetre() -> None:
     racine.geometry('1100x760')
     racine.minsize(900, 600)
 
-    marees: list[Maree] = []
+    marees: list[Maree] = []           # marées de la localité affichée
+    stock: dict[str, list[Maree]] = {}  # marées des autres localités
+    code_affiche = ['CA']
     jour_vue = [date.today()]
     donnees = Path(__file__).resolve().parent.parent / 'donnees'
 
@@ -303,6 +445,20 @@ def fenetre() -> None:
 
     def code() -> str:
         return list(LOCALITES)[choix_loc.current()]
+
+    def changer_localite(*_):
+        nonlocal marees
+        stock[code_affiche[0]] = marees
+        code_affiche[0] = code()
+        marees = stock.get(code_affiche[0], [])
+        actualiser(aller_a=marees[0].dt.date() if marees and not any(
+            m.dt.date() == jour_vue[0] for m in marees) else None)
+
+    choix_loc.bind('<<ComboboxSelected>>', changer_localite)
+
+    def choisir_localite(c: str) -> None:
+        choix_loc.current(list(LOCALITES).index(c))
+        changer_localite()
 
     corps = ttk.PanedWindow(racine, orient='horizontal')
     corps.pack(fill='both', expand=True, padx=8)
@@ -405,10 +561,35 @@ def fenetre() -> None:
         afficher_avert((lecture or []) + verifier(marees))
         dessiner()
 
+    def charger_annuaire(texte: str, nom: str):
+        nonlocal marees
+        res, lecture = analyser_annuaire(texte, annee.get())
+        stock[code_affiche[0]] = marees
+        bilan = []
+        for c, lues in res.items():
+            stock[c] = fusionner(stock.get(c, []), lues)
+            dans = [m for m in lues if m.dt.year == annee.get()]
+            bilan.append(f'{LOCALITES[c]} : {len(dans)} marées en {annee.get()}'
+                         + (f' (du {dans[0].dt:%d/%m} au {dans[-1].dt:%d/%m})' if dans else '')
+                         + (f', {len(lues) - len(dans)} hors de {annee.get()}' if len(lues) > len(dans) else '') + '.')
+            for a in verifier(dans):
+                lecture.append(f'{LOCALITES[c]} : {a}')
+        marees = stock.get(code_affiche[0], [])
+        if res and code_affiche[0] not in res:
+            choisir_localite(next(iter(res)))
+        actualiser([f'Annuaire {nom} :'] + bilan + lecture, date(annee.get(), 1, 1) if res else None)
+        if res:
+            messagebox.showinfo('Annuaire lu', '\n'.join(bilan) + '\n\nChoisissez la localité pour voir ses marées, '
+                                'puis « Enregistrer toutes les localités… ».')
+
     def ajouter():
         nonlocal marees
+        texte = source.get('1.0', 'end')
+        if est_annuaire(texte):
+            charger_annuaire(texte, '(texte collé)')
+            return
         try:
-            nouvelles, lecture = analyser(source.get('1.0', 'end'), annee.get(), utc.get())
+            nouvelles, lecture = analyser(texte, annee.get(), utc.get())
         except tk.TclError:
             messagebox.showerror('Année', 'Année invalide.')
             return
@@ -424,13 +605,16 @@ def fenetre() -> None:
 
     def ouvrir_source():
         ch = filedialog.askopenfilename(title='Fichier source', filetypes=[
-            ('Texte, CSV, PDF', '*.txt *.TXT *.csv *.pdf'), ('Tous les fichiers', '*')])
+            ('Texte, CSV, ODT, PDF', '*.txt *.TXT *.csv *.odt *.pdf'), ('Tous les fichiers', '*')])
         if not ch:
             return
         try:
             texte = lire_fichier(Path(ch))
         except Exception as e:     # noqa: BLE001
             messagebox.showerror('Lecture impossible', str(e))
+            return
+        if est_annuaire(texte):
+            charger_annuaire(texte, Path(ch).name)
             return
         source.delete('1.0', 'end')
         source.insert('1.0', texte)
@@ -443,8 +627,8 @@ def fenetre() -> None:
             return
         m = re.match(r'([A-Za-z]{2})(\d{2})\.txt$', Path(ch).name, re.IGNORECASE)
         if m and m.group(1).upper() in LOCALITES:
-            choix_loc.current(list(LOCALITES).index(m.group(1).upper()))
             annee.set(2000 + int(m.group(2)))
+            choisir_localite(m.group(1).upper())
         lues, lecture = analyser(lire_fichier(Path(ch)), annee.get())
         marees = fusionner(marees, lues)
         actualiser([f'{Path(ch).name} : {len(lues)} marées chargées.'] + lecture,
@@ -452,9 +636,11 @@ def fenetre() -> None:
 
     def tout_effacer():
         nonlocal marees
-        if marees and not messagebox.askyesno('Tout effacer', 'Effacer toutes les marées lues ?'):
+        if (marees or any(stock.values())) and not messagebox.askyesno(
+                'Tout effacer', 'Effacer les marées lues de toutes les localités ?'):
             return
         marees = []
+        stock.clear()
         actualiser()
 
     def enregistrer():
@@ -475,6 +661,25 @@ def fenetre() -> None:
         messagebox.showinfo('Enregistré', f'{len(gardees)} marées enregistrées dans {Path(ch).name}.\n\n'
                             'Copiez ce fichier sur la carte SD de l\'horloge, ou dans donnees/ pour l\'émulateur.')
 
+    def enregistrer_tout():
+        a = annee.get()
+        stock[code_affiche[0]] = marees
+        prets = {c: [m for m in ms if m.dt.year == a] for c, ms in stock.items()}
+        prets = {c: ms for c, ms in prets.items() if ms}
+        if not prets:
+            messagebox.showwarning('Rien à enregistrer', f'Aucune marée en {a}.')
+            return
+        dossier = filedialog.askdirectory(title='Dossier où enregistrer les fichiers', initialdir=donnees)
+        if not dossier:
+            return
+        noms = []
+        for c, ms in prets.items():
+            nom = f'{c}{a % 100:02d}.TXT'
+            (Path(dossier) / nom).write_text(ecrire(ms, c, a), encoding='ascii', newline='\n')
+            noms.append(f'{nom} : {len(ms)} marées ({LOCALITES[c]})')
+        messagebox.showinfo('Enregistré', '\n'.join(noms) + '\n\nCopiez ces fichiers sur la carte SD de l\'horloge, '
+                            'ou dans donnees/ pour l\'émulateur.')
+
     ttk.Button(bs, text='Ouvrir un fichier…', command=ouvrir_source).pack(side='left')
     ttk.Button(bs, text='Vider', command=lambda: source.delete('1.0', 'end')).pack(side='left', padx=4)
     ttk.Button(bs, text='Ajouter aux marées →', command=ajouter).pack(side='right')
@@ -483,7 +688,8 @@ def fenetre() -> None:
     bas.pack(fill='x')
     ttk.Button(bas, text='Ouvrir un XXAA.TXT existant…', command=ouvrir_xxaa).pack(side='left')
     ttk.Button(bas, text='Tout effacer', command=tout_effacer).pack(side='left', padx=4)
-    ttk.Button(bas, text='Enregistrer le fichier de l\'horloge…', command=enregistrer).pack(side='right')
+    ttk.Button(bas, text='Enregistrer toutes les localités…', command=enregistrer_tout).pack(side='right')
+    ttk.Button(bas, text='Enregistrer cette localité…', command=enregistrer).pack(side='right', padx=4)
 
     actualiser()
     racine.mainloop()
@@ -495,12 +701,30 @@ def main(argv: list[str]) -> int:
         fenetre()
         return 0
     p = argparse.ArgumentParser(description='Convertit des horaires de marées en fichier XXAA.TXT pour l\'horloge.')
-    p.add_argument('sources', nargs='+', type=Path, help='fichiers .txt, .csv ou .pdf')
-    p.add_argument('--code', required=True, choices=list(LOCALITES), help='localité')
+    p.add_argument('sources', nargs='*', type=Path, help='fichiers .txt, .csv, .odt ou .pdf')
+    p.add_argument('--code', choices=list(LOCALITES), help='localité')
     p.add_argument('--annee', required=True, type=int)
     p.add_argument('--utc', action='store_true', help='heures de la source en UTC')
     p.add_argument('-o', '--sortie', type=Path, help='fichier produit (défaut : XXAA.TXT)')
+    p.add_argument('--annuaire', type=Path, help='annuaire de plusieurs localités (.odt ou texte)')
+    p.add_argument('-d', '--dossier', type=Path, default=Path('.'), help='dossier des fichiers de l\'annuaire')
     a = p.parse_args(argv)
+    if a.annuaire:
+        res, lecture = analyser_annuaire(lire_fichier(a.annuaire), a.annee)
+        for l in lecture:
+            print(l, file=sys.stderr)
+        for c, ms in res.items():
+            ms = [m for m in ms if m.dt.year == a.annee]
+            if not ms:
+                continue
+            for l in verifier(ms):
+                print(f'{LOCALITES[c]} : {l}', file=sys.stderr)
+            sortie = a.dossier / f'{c}{a.annee % 100:02d}.TXT'
+            sortie.write_text(ecrire(ms, c, a.annee), encoding='ascii', newline='\n')
+            print(f'{sortie} : {len(ms)} marées ({LOCALITES[c]}).')
+        return 0
+    if not a.sources or not a.code:
+        p.error('indiquez --code et au moins un fichier source, ou --annuaire')
     marees: list[Maree] = []
     for s in a.sources:
         lues, lecture = analyser(lire_fichier(s), a.annee, a.utc)
