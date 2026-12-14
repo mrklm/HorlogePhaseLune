@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 — 14/12/2026
+
+- Images des phases de lune en 400 × 400 (au lieu de 199 × 200), découpées dans l'image haute qualité d'origine ;
+  fichiers RAW de la carte SD régénérés.
+
 ## 0.6.0 — 14/12/2026
 
 - Émulateur : Paramètres au clic droit (ordinateur) ou à l'appui long (téléphone, tablette) ; icônes retirées.
