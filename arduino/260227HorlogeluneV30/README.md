@@ -46,8 +46,9 @@ Bibliothèques : UTFT, URTouch, SD, RTClib, DHT sensor library (Adafruit).
 ## Carte SD (dossier `sd/`, à copier à la racine de la carte, FAT32)
 
 - `CA26.TXT` : marées 2026 de Cancale (format `AAAA-MM-JJ;HH:MM;H|L;hauteur_m;coef`, heures locales).
-- `CA27.TXT`, `SC27.TXT`, `SM27.TXT`, `GR27.TXT` : marées 2027 (janvier à novembre) des 4 localités. Pour que
-  l'horloge les lise, mettez à jour les noms de `TIDE_LOC_FILES` dans `260227HorlogeluneV30.ino`.
+- `CA27.TXT`, `SC27.TXT`, `SM27.TXT`, `GR27.TXT` : marées 2027 (janvier à novembre) des 4 localités.
+  L'horloge choisit le fichier d'après son année (`XXAA.TXT`) : chaque année, déposez simplement les nouveaux
+  fichiers sur la carte.
 - `P1.RAW` … `P8.RAW` (100 × 100) et `P1ZOOM.RAW` … `P8ZOOM.RAW` (200 × 200) : phases de la lune, de la nouvelle
   lune (P1) au dernier croissant (P8), en RGB565 gros-boutiste sans en-tête.
 - Les fichiers journaliers `AAMMJJ.TXT` (historique des mesures) sont créés par l'horloge.

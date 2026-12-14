@@ -4,7 +4,7 @@ Formatez la carte en **FAT16 ou FAT32** et copiez-y à la racine le contenu du d
 [`arduino/260227HorlogeluneV30/sd/`](../arduino/260227HorlogeluneV30/sd/). Tout est à la racine, sans dossier.
 
 ```
-CA26.TXT                        marées de l'année
+CA26.TXT, CA27.TXT, SC27.TXT…   marées, un fichier par localité et par année
 P1.RAW … P8.RAW                 phases de la lune, 100 × 100 (écran général)
 P1ZOOM.RAW … P8ZOOM.RAW         phases de la lune, 200 × 200 (écran lune)
 AAMMJJ.TXT                      mesures du jour, créées par l'horloge
@@ -67,7 +67,11 @@ hauteurs), les hauteurs (`9,91 m`) et les coefficients. En ligne de commande :
 ```
 python3 outils/marees.py --code CA --annee 2027 source.txt -o CA27.TXT
 python3 outils/marees.py --annuaire "marees 2027.odt" --annee 2027 -d donnees
-``` Pour une nouvelle année, pensez
-aussi à changer les noms de fichiers dans `TIDE_LOC_FILES` (`260227HorlogeluneV30.ino`).
+```
+
+L'horloge choisit le fichier d'après son année : `CA27.TXT` en 2027, `CA28.TXT` en 2028… Pour une nouvelle année,
+il suffit de déposer les nouveaux fichiers sur la carte, sans toucher au sketch. Le soir du 31 décembre, la
+première marée de l'année suivante n'est pas encore connue : l'écran ne montre pas de marée suivante jusqu'à
+minuit.
 
 [← Le câblage](02-cablage.md) · [Suite : le téléversement →](04-televersement.md)

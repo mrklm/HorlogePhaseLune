@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 — 14/12/2026
+
+- Sketch : le fichier de marées est choisi d'après l'année de l'horloge (`CA27.TXT` en 2027), plus de noms à
+  changer chaque année.
+
 ## 0.8.0 — 14/12/2026
 
 - Marées 2027 (janvier à novembre) de Cancale, Saint Cast, Saint Malo et Granville (`donnees/`, `sd/`).

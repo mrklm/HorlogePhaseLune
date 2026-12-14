@@ -148,13 +148,9 @@ const char* const TIDE_LOC_NAMES[TIDE_LOC_COUNT] = {
   "Granville"
 };
 
-// Fichiers SD (format 8.3)
-const char* const TIDE_LOC_FILES[TIDE_LOC_COUNT] = {
-  "SC26.TXT",
-  "SM26.TXT",
-  "CA26.TXT",
-  "GR26.TXT"
-};
+// Fichiers SD (format 8.3) : code de la localité + année de l'horloge sur 2 chiffres
+// (CA27.TXT pour Cancale en 2027). Chaque année, il suffit de déposer les nouveaux fichiers sur la carte.
+const char* const TIDE_LOC_CODES[TIDE_LOC_COUNT] = { "SC", "SM", "CA", "GR" };
 
 // Position des points rouge SUR L'IMAGE LOCAL.RAW
 const int16_t TIDE_LOC_X[TIDE_LOC_COUNT] = {  57, 117, 157, 227 };
@@ -167,7 +163,12 @@ uint8_t tideLocIndex = 2;
 bool tideLocMode = false;
 
 // Helpers (utilisés par l'écran et le parsing SD)
-const char* getTideFileName() { return TIDE_LOC_FILES[tideLocIndex]; }
+DateTime nowLocal();
+const char* getTideFileName() {
+  static char nom[9];   // "XXAA.TXT" + '\0'
+  snprintf(nom, sizeof(nom), "%s%02d.TXT", TIDE_LOC_CODES[tideLocIndex], (int)(nowLocal().year() % 100));
+  return nom;
+}
 const char* getTideLocName()  { return TIDE_LOC_NAMES[tideLocIndex]; }
 
 unsigned long lastGraphMs = 0;
@@ -309,7 +310,7 @@ const int EEPROM_ADDR_HUM      = EEPROM_ADDR_TEMP + sizeof(float) * DAYS_HISTORY
 const int EEPROM_ADDR_LAST_DAY = EEPROM_ADDR_HUM + sizeof(float) * DAYS_HISTORY;
 
 // -----------------------------------------------------------------------------
-// --------------------------- Marées (MAREE26.TXT) ----------------------------
+// ------------------------ Marées (XXAA.TXT, voir getTideFileName) ------------
 // -----------------------------------------------------------------------------
 
 
