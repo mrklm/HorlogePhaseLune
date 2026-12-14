@@ -28,6 +28,8 @@
     padding: 18px 22px; max-width: 440px; width: 100%; max-height: 90vh; overflow: auto;
     user-select: text; -webkit-user-select: text;
   }
+  .boite .appli { margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid #333; font-size: 20px; font-weight: 700; }
+  .boite .version { font-size: 13px; font-weight: normal; color: #888; margin-left: 6px; }
   .boite h2 { margin: 0 0 12px; font-size: 18px; }
   .boite h3 { margin: 14px 0 4px; font-size: 15px; color: #8cf; }
   .boite ul { margin: 4px 0; padding-left: 20px; }
@@ -53,6 +55,7 @@
 
 <div class="panneau" id="panneau-param" hidden role="dialog" aria-labelledby="titre-param">
   <div class="boite">
+    <p class="appli">Horloge phase de lune <span class="version">v<!--VERSION--></span></p>
     <h2 id="titre-param">Paramètres</h2>
     <section>
       <label for="choix-taille">Taille de l'affichage</label>
@@ -92,6 +95,8 @@
         <li>Téléphone, tablette : glissez vers la gauche ou la droite.</li>
       </ul>
       <p class="info">Général → Courbes → Marées → Localité → Lune → Température</p>
+      <p class="info">Sans température ni humidité, les écrans Courbes et Température sont sautés ; sans les
+        horaires des marées, les écrans Marées et Localité aussi.</p>
       <h3>Boutons + et −</h3>
       <ul>
         <li>Flèches → et ← du clavier.</li>

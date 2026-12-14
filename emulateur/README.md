@@ -28,6 +28,8 @@ Ordre des écrans : Général → Courbes → Marées → Localité → Lune →
 - **Taille de l'affichage :** de 50 % à 100 % de la plus grande taille possible (par pas de 10 %).
 - **Éléments affichés :** cases à décocher pour masquer, sur l'écran général, l'heure, la date, la température,
   l'humidité, l'image de la lune, le nom de la phase ou les horaires des marées.
+  Si la température et l'humidité sont toutes deux décochées, les écrans Courbes et Température sont retirés de la
+  boucle ; si les horaires des marées sont décochés, les écrans Marées et Localité aussi.
 - **Temp/hum :** la source de la température et de l'humidité :
   - *Pas de données* : rien n'est affiché (« --.- », « -- », courbes vides) ;
   - *Données fictives* (par défaut) : valeurs simulées ;

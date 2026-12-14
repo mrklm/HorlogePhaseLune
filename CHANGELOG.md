@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.3 — 14/12/2026
+
+- Paramètres : titre « Horloge phase de lune » et numéro de version en haut du panneau.
+
+## 0.6.2 — 14/12/2026
+
+- Émulateur : sans température ni humidité, les écrans Courbes et Température sont sautés ; sans marées, les écrans
+  Marées et Localité aussi.
+
 ## 0.6.1 — 14/12/2026
 
 - Images des phases de lune en 400 × 400 (au lieu de 199 × 200), découpées dans l'image haute qualité d'origine ;

@@ -50,7 +50,8 @@ const ecrireHtml = {
       if (res.errors.length) return;
       const js = res.outputFiles.find((f) => f.path.endsWith('.js')).text;
       const gabarit = readFileSync(join(ici, 'src', 'index.html'), 'utf8');
-      const html = gabarit.replace('<!--SCRIPT-->', () => `<script>\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
+      const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).version;
+      const html = gabarit.replace('<!--VERSION-->', version).replace('<!--SCRIPT-->', () => `<script>\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
       mkdirSync(DIST, { recursive: true });
       writeFileSync(join(DIST, 'index.html'), html);
       console.log(`dist/index.html : ${(html.length / 1024).toFixed(0)} Ko`);

@@ -75,7 +75,17 @@ carte.src = CARTE;
 // --------------------------------------------------------------------------
 // État de l'horloge
 // --------------------------------------------------------------------------
+// Écrans masqués selon les éléments affichés : sans température ni humidité, pas de Courbes ni de Température ;
+// sans marées, pas de Marées ni de Localité
+function ecranVisible(n: Ecran): boolean {
+  const el = reglages.elements;
+  if (n === Ecran.Courbes || n === Ecran.Temperature) return el.temp || el.hum;
+  if (n === Ecran.Marees || n === Ecran.Localite) return el.marees;
+  return true;
+}
+
 let ecran: Ecran = Number(params.get('ecran')) % NB_ECRANS || Ecran.General;
+if (!ecranVisible(ecran)) ecran = Ecran.General;
 let zoomCourbes = 0;
 let decalageMarees = 0;
 const CLE_LOCALITE = 'horloge-lune.localite';
@@ -162,7 +172,7 @@ function appui(b: Bouton): void {
   dernierAppui = t;
 
   if (b === 'menu') {
-    ecran = (ecran + 1) % NB_ECRANS;
+    do ecran = (ecran + 1) % NB_ECRANS; while (!ecranVisible(ecran));
     if (ecran === Ecran.Courbes) zoomCourbes = 0;    // retour sur « 10 jours » à chaque entrée
     if (ecran === Ecran.Marees) decalageMarees = 0;  // retour sur « maintenant »
   } else if (ecran === Ecran.Courbes) {
@@ -268,7 +278,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --------------------------------------------------------------------------
-initInterface(() => { if (reglages.th === 'esp32') interrogerEsp(true); dessiner(); }, dimensionner);
+initInterface(() => {
+  if (!ecranVisible(ecran)) ecran = Ecran.General;   // écran masqué par le réglage : retour à l'écran général
+  if (reglages.th === 'esp32') interrogerEsp(true);
+  dessiner();
+}, dimensionner);
 
 // ESP32 : mesures toutes les 10 s, historique toutes les 15 min
 let dernierHistorique = 0;
