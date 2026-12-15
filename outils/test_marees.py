@@ -135,6 +135,16 @@ class Annuaire(unittest.TestCase):
             res, _ = analyser_annuaire(lire_fichier(ch), 2027)
         self.assertEqual(len(res['SM']), 9)
 
+    def test_entete_localite_et_mois(self):
+        texte = ('Cancale decembre 2026\xa0:\nmardi 1\nMarée basse 06h40 3.93m\nMarée haute 12h03 10.91m\n58\n'
+                 'Lune\nDernier quartier de lune\nLever 08h38\n08h35min\n-2 min\n'
+                 'St Malo Décembre 2026\nmardi 1\nMarée basse 06h30 3.66m\n')
+        self.assertTrue(est_annuaire(texte))
+        res, av = analyser_annuaire(texte, 2026)
+        self.assertEqual(av, [])
+        self.assertEqual(resume(res['CA']), [('01/12 06:40', 'L', 3.93, None), ('01/12 12:03', 'H', 10.91, 58)])
+        self.assertEqual(resume(res['SM']), [('01/12 06:30', 'L', 3.66, None)])
+
 
 class Controles(unittest.TestCase):
     def test_trou_et_alternance(self):

@@ -44,7 +44,7 @@ l'année (`CA26.TXT` pour Cancale en 2026). Une ligne par pleine ou basse mer, e
 - Les lignes doivent être dans l'ordre chronologique.
 
 Le sketch connaît 4 localités : Saint Cast (`SC`), Saint Malo (`SM`), Cancale (`CA`, par défaut) et Granville
-(`GR`). Sont fournis `CA26.TXT` et, pour 2027 (janvier à novembre), `CA27.TXT`, `SC27.TXT`, `SM27.TXT` et
+(`GR`). Sont fournis `CA26.TXT` (février à décembre 2026), `SC26.TXT`, `SM26.TXT`, `GR26.TXT` (décembre 2026) et, pour 2027 (janvier à novembre), `CA27.TXT`, `SC27.TXT`, `SM27.TXT` et
 `GR27.TXT`. Pour une autre localité ou une autre année, produisez le fichier à partir de la
 source de prévisions de votre choix, en respectant ses conditions d'utilisation.
 

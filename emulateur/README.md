@@ -50,7 +50,7 @@ allumé.
 - **Choix de la localité :** sur l'horloge, il s'ouvre en maintenant + et − sur l'écran Marées ; ici, c'est un écran
   de la boucle, avec la carte (fond © les contributeurs d'OpenStreetMap).
 - **Marées :** Cancale de février 2026 à novembre 2027 (`donnees/CA26.TXT`, `CA27.TXT`), Saint Cast, Saint Malo
-  et Granville de janvier à novembre 2027 (`SC27.TXT`, `SM27.TXT`, `GR27.TXT`). En dehors de ces périodes, l'écran
+  et Granville de décembre 2026 à novembre 2027 (`SC26.TXT`, `SC27.TXT`…). En dehors de ces périodes, l'écran
   Marées affiche « MAREES: SD? », comme l'horloge.
 
 ## Installation et build

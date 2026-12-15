@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.2 — 15/12/2026
+
+- Marées de décembre 2026 pour Saint Cast, Saint Malo et Granville (`donnees/`, `sd/`).
+- Outil marées : lit aussi les en-têtes « Cancale décembre 2026 : » (localité et mois sur une ligne).
+
 ## 0.8.1 — 14/12/2026
 
 - Sketch : le fichier de marées est choisi d'après l'année de l'horloge (`CA27.TXT` en 2027), plus de noms à

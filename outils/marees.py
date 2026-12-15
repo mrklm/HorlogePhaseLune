@@ -261,6 +261,9 @@ def code_localite(nom: str) -> str | None:
 _SECTION = re.compile(r'^-{3,}\s*(.+?)\s*$')
 _MOIS_SEUL = re.compile(r'^(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)'
                         r'(?:\s+(\d{4}))?$')
+# En-tête « Cancale décembre 2026 : » : localité et mois sur une seule ligne
+_SECTION_MOIS = re.compile(r'^(.+?)\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)'
+                           r'\s+(\d{4})\s*:?$')
 _NOMS_MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre',
               'novembre', 'decembre']
 _JOURS = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
@@ -270,7 +273,9 @@ _COEF = re.compile(r'^(\d{2,3})$')
 
 
 def est_annuaire(texte: str) -> bool:
-    return any((m := _SECTION.match(l.strip())) and code_localite(m.group(1)) for l in texte.splitlines())
+    return any(((m := _SECTION.match(l.strip())) and code_localite(m.group(1)))
+               or ((m := _SECTION_MOIS.match(_sans_accents(l.strip()))) and code_localite(m.group(1)))
+               for l in texte.splitlines())
 
 
 def analyser_annuaire(texte: str, annee: int) -> tuple[dict[str, list[Maree]], list[str]]:
@@ -286,6 +291,10 @@ def analyser_annuaire(texte: str, annee: int) -> tuple[dict[str, list[Maree]], l
             code = code_localite(m.group(1))
             if not code:
                 av.append(f'Localité inconnue ignorée : « {m.group(1)} ».')
+            continue
+        if (m := _SECTION_MOIS.match(l)) and code_localite(m.group(1)):
+            code = code_localite(m.group(1))
+            blocs.append([code, _NOMS_MOIS.index(m.group(2)) + 1, int(m.group(3)), []])
             continue
         if code is None:
             continue

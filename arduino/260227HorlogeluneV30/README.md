@@ -45,7 +45,7 @@ Bibliothèques : UTFT, URTouch, SD, RTClib, DHT sensor library (Adafruit).
 
 ## Carte SD (dossier `sd/`, à copier à la racine de la carte, FAT32)
 
-- `CA26.TXT` : marées 2026 de Cancale (format `AAAA-MM-JJ;HH:MM;H|L;hauteur_m;coef`, heures locales).
+- `CA26.TXT` : marées 2026 de Cancale, `SC26.TXT`, `SM26.TXT`, `GR26.TXT` : décembre 2026 des autres localités (format `AAAA-MM-JJ;HH:MM;H|L;hauteur_m;coef`, heures locales).
 - `CA27.TXT`, `SC27.TXT`, `SM27.TXT`, `GR27.TXT` : marées 2027 (janvier à novembre) des 4 localités.
   L'horloge choisit le fichier d'après son année (`XXAA.TXT`) : chaque année, déposez simplement les nouveaux
   fichiers sur la carte.
@@ -62,7 +62,5 @@ python3 jpg2raw.py phases sd
 Fichiers non fournis :
 
 - `LOCAL.RAW` : carte 320 × 240 de l'écran de choix de la localité.
-- `SC26.TXT`, `SM26.TXT`, `GR26.TXT` : marées 2026 des autres localités.
-
-Sans eux, l'écran de choix de la localité affiche « RAW missing » et l'écran marées « MAREES: SD? » pour ces
-localités ; le reste de l'horloge fonctionne normalement.
+Sans lui, l'écran de choix de la localité affiche « RAW missing » ; le reste de l'horloge fonctionne normalement.
+Sans fichier de marées pour l'année en cours, l'écran marées affiche « MAREES: SD? ».
